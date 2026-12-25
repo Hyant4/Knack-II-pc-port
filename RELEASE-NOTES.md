@@ -1,3 +1,37 @@
+# Knack II PC 0.19.0
+
+## Português
+
+**Novo**
+
+- No Windows, o launcher se atualiza sozinho: ele avisa quando há versão nova e, com um clique, baixa, confere, instala e reabre ([#30](https://github.com/Hyant4/Knack-II-pc-port/issues/30)). Saves, configurações e a pasta do jogo não mudam. Dá para desligar o aviso em Configurações > Geral.
+
+**Corrigido**
+
+- O FSR 4 virava FSR 3.1 ao entrar no jogo em 1440p ou 4K, porque faltavam os modelos dessas resoluções no pacote ([#23](https://github.com/Hyant4/Knack-II-pc-port/issues/23)).
+
+**Este é o último download manual no Windows.** As versões anteriores não têm o atualizador: baixe e extraia o ZIP inteiro em uma pasta nova. O launcher continua usando os dados da instalação anterior.
+
+**O que foi testado:** a atualização pelo launcher, em um PC com Windows, e o FSR 4 em 1440p e 4K em uma RX 6650 XT, em um trecho curto do jogo.
+
+O jogo em si é o mesmo da 0.18.9. Esta versão inclui Windows e fontes; o AppImage mais recente para Linux é o da [0.18.7](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.18.7) e continua com atualização manual. Nenhum jogo, firmware ou save acompanha os pacotes.
+
+## English
+
+**New**
+
+- On Windows, the launcher updates itself: it tells you when a new version is out and, with one click, downloads, checks, installs and reopens ([#30](https://github.com/Hyant4/Knack-II-pc-port/issues/30)). Saves, settings and the game folder do not change. You can turn the check off in Settings > General.
+
+**Fixed**
+
+- FSR 4 switched to FSR 3.1 when entering the game at 1440p or 4K, because the package was missing the models for those resolutions ([#23](https://github.com/Hyant4/Knack-II-pc-port/issues/23)).
+
+**This is the last manual download on Windows.** Earlier versions do not have the updater: download and extract the whole ZIP into a new folder. The launcher keeps using the data from your previous installation.
+
+**What was tested:** updating through the launcher on one Windows PC, and FSR 4 at 1440p and 4K on an RX 6650 XT, in a short section of the game.
+
+The game itself is the same as in 0.18.9. This version includes Windows and sources; the latest Linux AppImage is still [0.18.7](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.18.7) and is still updated manually. No game, firmware or save data is included.
+
 # Knack II PC 0.18.9
 
 ## Português

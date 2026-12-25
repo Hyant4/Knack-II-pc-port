@@ -262,6 +262,8 @@ permanente provocam retorno ao FSR 3.1; o overlay mostra o motivo. Encerramento
 aguarda a thread para preservar a vida útil do dispositivo Vulkan.
 
 Os modelos acompanham os ZIPs da release 0.12 e foram instalados no projeto local.
+Até a 0.18.9 faltava o conjunto `2160`, usado em 1440p e 4K: o jogo recuava para FSR 3.1
+(issue 23). O pacote da 0.19.0 inclui os três conjuntos, 1080, 2160 e 4320.
 O diretório padrão é `port/fsr4_shaders`, relativo ao diretório de execução `port`.
 O pacote externo desta tarefa contém modelos verificados, licença e variantes
 `opt/` validadas com `spirv-val`; preserve essa subpasta. Os scripts existentes
