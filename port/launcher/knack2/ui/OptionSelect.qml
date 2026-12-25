@@ -3,6 +3,14 @@ import QtQuick.Controls
 
 ComboBox {
     id: control
+    // Bind this instead of currentIndex: ComboBox resets currentIndex when the model is retranslated.
+    property int selectedIndex: 0
+    currentIndex: selectedIndex
+    onModelChanged: Qt.callLater(restoreIndex)
+    onActivated: Qt.callLater(restoreIndex)  // Shows the saved value again if the choice was refused.
+    function restoreIndex() {
+        currentIndex = Qt.binding(function() { return selectedIndex; });
+    }
     implicitHeight: 40
     padding: 12
     rightPadding: 34

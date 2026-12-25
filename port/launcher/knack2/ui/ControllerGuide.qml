@@ -28,7 +28,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Label { text: qsTr("Controles"); font.pixelSize: 26; font.weight: Font.DemiBold; Layout.fillWidth: true }
-            OptionSelect { id: familySelect; objectName: "guideFamily"; Layout.preferredWidth: 190; model: ["PlayStation", "Xbox", "Nintendo / Switch"]; Accessible.name: qsTr("Modelo de controle") }
+            OptionSelect { id: familySelect; objectName: "guideFamily"; Layout.preferredWidth: 190; model: ["PlayStation", "Xbox", "Nintendo / Switch"]; onActivated: selectedIndex = currentIndex; Accessible.name: qsTr("Modelo de controle") }
         }
         Label { text: qsTr("Selecione um botão na imagem para entender a função."); color: "#afb4c1"; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         RowLayout {
@@ -137,7 +137,7 @@ Item {
                     objectName: "guideAllCommands"
                     Layout.fillWidth: true
                     model: Guide.commands.map(function(entry) { return root.padName(entry) + " — " + qsTr(entry.title); })
-                    currentIndex: root.selected
+                    selectedIndex: root.selected
                     Accessible.name: qsTr("Todos os comandos")
                     onActivated: root.selected = currentIndex
                 }

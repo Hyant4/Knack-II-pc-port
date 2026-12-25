@@ -30,6 +30,7 @@ DEFAULTS = {'display_mode': 'windowed', 'window_resolution': 'auto', 'vsync': '1
             'fsr1': '0', 'rcas': '0', 'rcas_strength': '50',
             'mouse_enabled': '0', 'mouse_invert_y': '0',
             'gpu_readbacks': '2', 'eager_readback': '0', 'shader_preload': '1',
+            'async_shaders': '0',
             'rx580_preset': '0', 'gpu_device': 'auto',
             **{key: 'auto' for key in config.GPU_DIAGNOSTIC_ENV}}
 STATE_LABELS = {'IDLE': 'Pronto para simular', 'STARTING': 'Iniciando simulação',

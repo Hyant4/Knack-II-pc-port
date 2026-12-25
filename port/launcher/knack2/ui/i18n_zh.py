@@ -155,6 +155,8 @@ CHINESE = {
     'Intermediário': '中等',
     'Preciso (recomendado)': '精确（推荐）',
     'Preciso prioriza partículas e destroços corretos. Modos mais rápidos podem causar falhas visuais. Aplica na próxima sessão.': '精确模式优先保证粒子和碎片正确显示。较快模式可能导致画面异常。下次启动生效。',
+    'Compilar shaders em segundo plano': '后台编译着色器',
+    'Reduz travadas na primeira vez em cada área. Objetos podem sumir por um instante. Aplica na próxima sessão.': '减少首次进入各区域时的卡顿。物体可能会短暂消失。下次启动生效。',
     'Leitura antecipada da GPU': '提前 GPU 回读',
     'Antecipa a leitura dos resultados da GPU. Disponível no modo Preciso; aplica na próxima sessão.': '提前读取 GPU 结果。精确模式可用，下次启动生效。',
     'Controle e teclado': '手柄与键盘',
