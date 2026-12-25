@@ -52,7 +52,9 @@ See the [v0.18 release](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/
 
 **Need to extract your own PKG?** Use **Installation → Extract base game (.pkg)**. The files are extracted **beside the selected PKG**, without overwriting an existing installation. **Installation → Install update (.pkg)** includes version/region checks and update backup/restore. See the [PKG extraction guide](docs/EXTRACAO_PKG_BASE.md) (Portuguese).
 
-After the first setup, **`Play Knack II.exe`** can launch using saved preferences while retaining installation validation.
+After the first setup, **`Play Knack II.exe`** can launch using saved preferences while retaining installation validation. For a shortcut, Steam or another frontend, `"Knack II.exe" --play` does the same; on Linux, pass `--play` to the AppImage. The launcher window still opens to check the game files.
+
+The keyboard works without a controller; keys are listed in **Settings → Controls**. The mouse is off by default: enable **Mouse on right stick** there. It sends right-stick input, which may trigger dodges; it is not a free camera.
 
 ### Linux (experimental, x86-64)
 
