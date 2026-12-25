@@ -1014,6 +1014,36 @@ class WindowlessLauncherTests(unittest.TestCase):
             self.assertEqual(json.loads((folder / 'result.json').read_text()),
                              [False, True, 0, ['visible False', 'clean stop'], False, '7'])
 
+    def test_supervisor_answers_a_stop_while_the_game_runs(self):
+        for seconds in (None, 60):
+            with self.subTest(seconds=seconds), tempfile.TemporaryDirectory() as directory:
+                folder = Path(directory)
+                (folder / 'dump').mkdir()
+                (folder / 'supervisor.py').write_text(
+                    'import os, signal, sys\nfrom pathlib import Path\n'
+                    f'sys.path.insert(0, {str(_ROOT)!r})\n'
+                    'import run\n'
+                    'signal.signal(signal.SIGBREAK, signal.default_int_handler)\n'
+                    'print("ready", flush=True)\n'
+                    # A windowed program, like the game: the stop signal does not reach it.
+                    'game = str(Path(sys.executable).with_name("pythonw.exe"))\n'
+                    'try:\n    run.run_child([game, "-c", "import time; time.sleep(60)"], dict(os.environ),\n'
+                    f'                  Path(sys.argv[1]), {seconds})\n'
+                    'except KeyboardInterrupt:\n    print("recorded", flush=True)\n', encoding='utf-8')
+                lines = []
+                launcher = KnackRunner(folder / 'dump', timeout=0, out_dir=folder / 'out', on_log_line=lines.append)
+                launcher.build_command = lambda: [sys.executable, str(folder / 'supervisor.py'), str(folder / 'game.log')]
+                try:
+                    launcher.start()
+                    end = time.monotonic() + 15
+                    while not (folder / 'game.log').exists() and time.monotonic() < end:
+                        time.sleep(.02)
+                    time.sleep(.5)  # Let it settle in the wait.
+                    self.assertTrue(launcher.stop(grace_period=10, kill_wait=3))
+                    self.assertEqual((launcher.exit_code, lines), (0, ['ready', 'recorded']))
+                finally:
+                    launcher.close()
+
 
 if __name__ == '__main__':
     unittest.main()

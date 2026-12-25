@@ -291,15 +291,20 @@ def native_resolution_arguments(executable, arguments, resolution):
 
 
 def run_child(command, env, log, seconds):
+    deadline = time.monotonic() + (float('inf') if seconds is None else seconds)
     with log.open('wb') as output:
         process = subprocess.Popen(command, env=env, cwd=PORT, stdin=subprocess.DEVNULL,
                                    stdout=output, stderr=subprocess.STDOUT)
         try:
-            return process.wait(timeout=seconds)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait()
-            return 124
+            while True:
+                try:
+                    # Windows cannot interrupt a long wait, so the launcher's stop request would go unnoticed.
+                    return process.wait(timeout=max(0, min(0.2, deadline - time.monotonic())))
+                except subprocess.TimeoutExpired:
+                    if time.monotonic() >= deadline:
+                        process.kill()
+                        process.wait()
+                        return 124
         except BaseException:
             process.kill()
             process.wait()
@@ -571,6 +576,8 @@ if __name__ == '__main__':
         signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (OSError, ValueError, KeyError, struct.error, subprocess.CalledProcessError) as error:
         print(f'Knack 2: {error}', file=sys.stderr)
         sys.exit(1)

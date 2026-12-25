@@ -152,19 +152,20 @@ class UnlimitedTests(unittest.TestCase):
 
     def test_unlimited_wait_has_no_deadline_or_kill(self):
         process = Mock()
-        process.wait.return_value = 75
+        process.wait.side_effect = [subprocess.TimeoutExpired('synthetic', .2)] * 3 + [75]
         with tempfile.TemporaryDirectory() as temporary, patch.object(run.subprocess, 'Popen', return_value=process):
             self.assertEqual(run.run_child(['synthetic'], {}, Path(temporary) / 'child.log', None), 75)
-        process.wait.assert_called_once_with(timeout=None)
+        self.assertEqual(process.wait.call_count, 4)  # Short waits, so a stop request is noticed.
         process.kill.assert_not_called()
 
     def test_explicit_timeout_still_kills_and_reaps_child(self):
         process = Mock()
         process.wait.side_effect = [subprocess.TimeoutExpired('synthetic', .1), 0]
-        with tempfile.TemporaryDirectory() as temporary, patch.object(run.subprocess, 'Popen', return_value=process):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(run.subprocess, 'Popen', return_value=process), \
+             patch.object(run.time, 'monotonic', side_effect=[100, 100, 100.2]):
             self.assertEqual(run.run_child(['synthetic'], {}, Path(temporary) / 'child.log', .1), 124)
         process.kill.assert_called_once_with()
-        self.assertEqual(process.wait.call_args_list[0].kwargs, {'timeout': .1})
+        self.assertAlmostEqual(process.wait.call_args_list[0].kwargs['timeout'], .1)
         self.assertEqual(process.wait.call_count, 2)
 
 
