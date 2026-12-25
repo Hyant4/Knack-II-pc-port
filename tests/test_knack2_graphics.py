@@ -104,8 +104,7 @@ class WindowUiTests(unittest.TestCase):
                 self.assertEqual(selector.property('currentIndex'), 0)
                 selector.forceActiveFocus()
                 for _ in range(2):
-                    QTest.keyClick(window, Qt.Key_Down)
-                    QTest.qWait(15)
+                    self.choose(window, Qt.Key_Down)
                 self.assertEqual(selector.property('displayText'), '1: NVIDIA RTX 3060')
                 self.assertEqual(backend.settings['gpu_device'], '1')
                 backend.saveSettings()
@@ -130,6 +129,12 @@ class WindowUiTests(unittest.TestCase):
                     engine.deleteLater()
                 QTest.qWait(60)
 
+    def choose(self, window, key):
+        """Open the focused row's list, move to the next option and confirm it."""
+        for pressed in (Qt.Key_Return, key, Qt.Key_Return):
+            QTest.keyClick(window, pressed)
+            QTest.qWait(15)
+
     def test_real_keyboard_selection_persistence_and_display_mode(self):
         with tempfile.TemporaryDirectory() as temporary, patch('subprocess.Popen',
                 side_effect=AssertionError('Graphics UI test must not launch the game')):
@@ -140,6 +145,7 @@ class WindowUiTests(unittest.TestCase):
             try:
                 engine, window, _ = create_window(backend)
                 window.setProperty('page', 1)
+                window.setProperty('settingsTab', 1)
                 QTest.qWait(60)
                 selector = window.findChild(QObject, 'windowResolution')
                 self.assertIsNotNone(selector)
@@ -147,8 +153,7 @@ class WindowUiTests(unittest.TestCase):
                 for index, resolution in enumerate(config.VALID_WINDOW_RESOLUTIONS):
                     if index:
                         selector.forceActiveFocus()
-                        QTest.keyClick(window, Qt.Key_Down)
-                        QTest.qWait(15)
+                        self.choose(window, Qt.Key_Down)
                     self.assertEqual(selector.property('currentIndex'), index)
                     self.assertEqual(backend.settings['window_resolution'], resolution)
                     backend.saveSettings()
@@ -170,15 +175,13 @@ class WindowUiTests(unittest.TestCase):
                 self.assertEqual(backend.settings['antialiasing'], 'native')
                 for provider_index, provider_name in enumerate(('fsr3', 'fsr4'), 1):
                     provider.forceActiveFocus()
-                    QTest.keyClick(window, Qt.Key_Down)
-                    QTest.qWait(15)
+                    self.choose(window, Qt.Key_Down)
                     self.assertEqual(provider.property('currentIndex'), provider_index)
                     self.assertEqual(backend.settings['upscaler'], provider_name)
                     self.assertTrue(quality.property('enabled'))
                 for index in range(1, 4):
                     quality.forceActiveFocus()
-                    QTest.keyClick(window, Qt.Key_Down)
-                    QTest.qWait(15)
+                    self.choose(window, Qt.Key_Down)
                     self.assertEqual(quality.property('currentIndex'), index)
                     self.assertEqual(str(backend.settings['preset']), str(index))
                     backend.saveSettings()
@@ -191,8 +194,7 @@ class WindowUiTests(unittest.TestCase):
                 self.assertIsNotNone(internal)
                 for index, size in enumerate(config.VALID_INTERNAL_RESOLUTIONS[1:], 1):
                     internal.forceActiveFocus()
-                    QTest.keyClick(window, Qt.Key_Down)
-                    QTest.qWait(15)
+                    self.choose(window, Qt.Key_Down)
                     self.assertEqual(internal.property('currentIndex'), index)
                     self.assertEqual(backend.settings['internal_resolution'], size)
                     self.assertFalse(quality.property('enabled'))
@@ -203,8 +205,7 @@ class WindowUiTests(unittest.TestCase):
                     restored = None
                 for _ in config.VALID_INTERNAL_RESOLUTIONS[1:]:
                     internal.forceActiveFocus()
-                    QTest.keyClick(window, Qt.Key_Up)
-                    QTest.qWait(15)
+                    self.choose(window, Qt.Key_Up)
                 self.assertEqual(backend.settings['internal_resolution'], 'auto')
                 self.assertTrue(quality.property('enabled'))
             finally:

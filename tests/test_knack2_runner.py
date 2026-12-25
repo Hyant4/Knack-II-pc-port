@@ -10,6 +10,7 @@ Guarantees 100% synthetic isolation:
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -975,6 +976,43 @@ class TestKnack2Runner(unittest.TestCase):
         self.assertTrue(time.monotonic() < deadline, "Deadlock or timeout occurred during reentrant restart and stop!")
         self.assertTrue(restarted_and_stopped.wait(timeout=5.0), "Session 2 was not stopped from reentrant callback")
         self.assertFalse(runner.is_running)
+
+
+@unittest.skipUnless(os.name == 'nt', 'Windows consoles only')
+class WindowlessLauncherTests(unittest.TestCase):
+    def test_stop_is_clean_without_a_launcher_console(self):
+        """The packaged launcher has no console: the child gets a hidden one and still stops by itself."""
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / 'child.py').write_text(
+                'import ctypes, signal, time\n'
+                'signal.signal(signal.SIGBREAK, signal.default_int_handler)\n'
+                'window = ctypes.windll.kernel32.GetConsoleWindow()\n'
+                'print("visible", bool(window and ctypes.windll.user32.IsWindowVisible(window)), flush=True)\n'
+                'end = time.monotonic() + 60\n'
+                'try:\n    while time.monotonic() < end: time.sleep(.02)\nexcept KeyboardInterrupt:\n    print("clean stop", flush=True)\n', encoding='utf-8')
+            (folder / 'launcher.py').write_text(
+                'import json, subprocess, sys, time\nfrom pathlib import Path\n'
+                f'sys.path.insert(0, {str(_ROOT)!r})\n'
+                'from port.launcher.knack2 import runner\n'
+                'import ctypes\n'
+                'for number in (-10, -11, -12): ctypes.windll.kernel32.SetStdHandle(number, None)  # As opened from Explorer.\n'
+                'folder, lines = Path(sys.argv[1]), []\n'
+                '(folder / "dump").mkdir()\n'
+                'launcher = runner.KnackRunner(folder / "dump", timeout=0, out_dir=folder / "out", on_log_line=lines.append)\n'
+                'launcher.build_command = lambda: [sys.argv[2], str(folder / "child.py")]\n'
+                'before = runner.has_console()\nlauncher.start()\n'
+                'end = time.monotonic() + 15\n'
+                'while not lines and time.monotonic() < end: time.sleep(.02)\n'
+                'stopped = launcher.stop(grace_period=10, kill_wait=3)\n'
+                'helper = subprocess.run([sys.argv[2], "-c", "print(7)"], capture_output=True, text=True).stdout.strip()\n'
+                'result = [before, stopped, launcher.exit_code, lines, runner.has_console(), helper]\nlauncher.close()\n'
+                '(folder / "result.json").write_text(json.dumps(result))\n', encoding='utf-8')
+            windowless = Path(sys.executable).with_name('pythonw.exe')  # Like the packaged launcher.
+            subprocess.run([str(windowless), str(folder / 'launcher.py'), str(folder), sys.executable], timeout=40, check=True,
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.assertEqual(json.loads((folder / 'result.json').read_text()),
+                             [False, True, 0, ['visible False', 'clean stop'], False, '7'])
 
 
 if __name__ == '__main__':

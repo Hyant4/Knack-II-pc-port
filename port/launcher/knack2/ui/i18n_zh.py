@@ -2,6 +2,13 @@
 """Simplified Chinese translations for the Knack II launcher."""
 
 CHINESE = {
+    'Sons do menu': '菜单音效',
+    'Toca efeitos sonoros ao navegar pelo launcher. Não muda o som do jogo.': '在启动器中操作时播放音效，不影响游戏声音。',
+    'Novidades': '更新内容',
+    'Abre a página de versões no navegador.': '在浏览器中打开版本页面。',
+    'Mais opções': '更多选项',
+    'Escolher': '选择',
+    'Voltar': '返回',
     'Compatibilidade não verificada': '兼容性尚未验证',
     'Confirmar': '确认',
     'Cancelar': '取消',

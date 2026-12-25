@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(os.environ['KNACK_BUILD_ROOT'])
 icon = os.environ.get('KNACK_BUILD_ICON')
 version = os.environ.get('KNACK_BUILD_VERSION')
-gui_options = {'hide_console': 'hide-early', 'icon': icon, 'version': version} if os.name == 'nt' else {}
+gui_options = {'icon': icon, 'version': version} if os.name == 'nt' else {}
 helper_options = {'icon': icon} if os.name == 'nt' else {}
 entry = root / 'port/launcher/knack2/packaging'
 paths = [str(root), str(root / 'port/scripts')]
@@ -28,7 +28,7 @@ unused = ['QtWebEngineCore', 'QtWebEngineWidgets', 'QtMultimedia', 'QtMultimedia
 gui = Analysis([str(entry / 'gui_entry.py')], pathex=paths, datas=datas,
                hiddenimports=hidden, excludes=['PySide6.' + name for name in unused])
 EXE(PYZ(gui.pure), gui.scripts, gui.binaries, gui.datas, name='Knack II',
-    console=True, upx=False, strip=False, **gui_options)
+    console=os.name != 'nt', upx=False, strip=False, **gui_options)
 
 helper = Analysis([str(entry / 'supervisor_entry.py')], pathex=paths,
                   hiddenimports=hidden, excludes=['PySide6', 'shiboken6'])
