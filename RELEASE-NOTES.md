@@ -14,7 +14,11 @@
 
 **O que foi testado:** a atualização pelo launcher, em um PC com Windows, e o FSR 4 em 1440p e 4K em uma RX 6650 XT, em um trecho curto do jogo.
 
-O jogo em si é o mesmo da 0.18.9. Esta versão inclui Windows e fontes; o AppImage mais recente para Linux é o da [0.18.7](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.18.7) e continua com atualização manual. Nenhum jogo, firmware ou save acompanha os pacotes.
+No Windows, o jogo em si é o mesmo da 0.18.9.
+
+**Linux:** o AppImage volta nesta versão e traz também as correções da 0.18.9. Ele exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização continua manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1. Conferimos a abertura do launcher, mas não o jogo rodando no Linux.
+
+Nenhum jogo, firmware ou save acompanha os pacotes.
 
 ## English
 
@@ -30,7 +34,11 @@ O jogo em si é o mesmo da 0.18.9. Esta versão inclui Windows e fontes; o AppIm
 
 **What was tested:** updating through the launcher on one Windows PC, and FSR 4 at 1440p and 4K on an RX 6650 XT, in a short section of the game.
 
-The game itself is the same as in 0.18.9. This version includes Windows and sources; the latest Linux AppImage is still [0.18.7](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.18.7) and is still updated manually. No game, firmware or save data is included.
+On Windows, the game itself is the same as in 0.18.9.
+
+**Linux:** the AppImage is back in this version and also has the 0.18.9 fixes. It needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is still updated manually. The package does not include the FSR 4 models; use FSR 3.1. We checked that the launcher opens, but not the game running on Linux.
+
+No game, firmware or save data is included.
 
 # Knack II PC 0.18.9
 

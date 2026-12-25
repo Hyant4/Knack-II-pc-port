@@ -1,9 +1,9 @@
-# AppImage Linux — V0.18
+# AppImage Linux — V0.19
 
 O AppImage inclui Python, Qt e bibliotecas nativas de áudio, vídeo e interface.
 A glibc e os drivers gráficos permanecem no sistema. Resultados do candidato
 atual ficam no BUILDINFO.json; relatórios antigos descrevem somente suas
-respectivas compilações, não o estado da V0.18.
+respectivas compilações, não o estado da V0.19.
 
 Este candidato foi compilado no Ubuntu 26.04 e requer **glibc 2.43 ou superior**,
 Linux x86-64 e driver com Vulkan 1.3. Não há validação de compatibilidade com
@@ -14,14 +14,14 @@ o formato de distribuição não reduz o requisito de glibc.
 ## Executar
 
 ```bash
-chmod +x Knack-II-x86_64-0.18.0.AppImage
-./Knack-II-x86_64-0.18.0.AppImage
+chmod +x Knack-II-x86_64-0.19.0.AppImage
+./Knack-II-x86_64-0.19.0.AppImage
 ```
 
 Se FUSE estiver indisponível, use o modo de extração do runtime AppImage:
 
 ```bash
-./Knack-II-x86_64-0.18.0.AppImage --appimage-extract-and-run
+./Knack-II-x86_64-0.19.0.AppImage --appimage-extract-and-run
 ```
 
 A abertura mostra o launcher e não inicia o jogo automaticamente. Selecione um
@@ -45,8 +45,10 @@ python scripts/build_knack_appimage.py \
   --appimagetool /pasta/ferramentas/squashfs-root/AppRun \
   --runtime-file /pasta/ferramentas/runtime-x86_64 \
   --runtime-license /pasta/ferramentas/runtime-LICENSE.txt \
-  --version 0.18.0
+  --version 0.19.0
 ```
+
+O workflow `.github/workflows/appimage.yml` faz tudo isso no GitHub a cada push em `release/v*`.
 
 O script não baixa dependências, exige saída nova, confere o manifesto de
 entrada e cria AppDir, avisos de licença, manifesto final, relatório de
