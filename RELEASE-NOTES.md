@@ -1,3 +1,45 @@
+# Knack II PC 0.19.0
+
+## Português
+
+**Novo**
+
+- No Windows, o launcher se atualiza sozinho: ele avisa quando há versão nova e, com um clique, baixa, confere, instala e reabre ([#30](https://github.com/Hyant4/Knack-II-pc-port/issues/30)). Saves, configurações e a pasta do jogo não mudam. Dá para desligar o aviso em Configurações > Geral.
+
+**Corrigido**
+
+- O FSR 4 virava FSR 3.1 ao entrar no jogo em 1440p ou 4K, porque faltavam os modelos dessas resoluções no pacote ([#23](https://github.com/Hyant4/Knack-II-pc-port/issues/23)).
+
+**Este é o último download manual no Windows.** As versões anteriores não têm o atualizador: baixe e extraia o ZIP inteiro em uma pasta nova. O launcher continua usando os dados da instalação anterior.
+
+**O que foi testado:** a atualização pelo launcher, em um PC com Windows, e o FSR 4 em 1440p e 4K em uma RX 6650 XT, em um trecho curto do jogo.
+
+No Windows, o jogo em si é o mesmo da 0.18.9.
+
+**Linux:** o AppImage volta nesta versão e traz também as correções da 0.18.9. Ele exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização continua manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1. Conferimos a abertura do launcher, mas não o jogo rodando no Linux.
+
+Nenhum jogo, firmware ou save acompanha os pacotes.
+
+## English
+
+**New**
+
+- On Windows, the launcher updates itself: it tells you when a new version is out and, with one click, downloads, checks, installs and reopens ([#30](https://github.com/Hyant4/Knack-II-pc-port/issues/30)). Saves, settings and the game folder do not change. You can turn the check off in Settings > General.
+
+**Fixed**
+
+- FSR 4 switched to FSR 3.1 when entering the game at 1440p or 4K, because the package was missing the models for those resolutions ([#23](https://github.com/Hyant4/Knack-II-pc-port/issues/23)).
+
+**This is the last manual download on Windows.** Earlier versions do not have the updater: download and extract the whole ZIP into a new folder. The launcher keeps using the data from your previous installation.
+
+**What was tested:** updating through the launcher on one Windows PC, and FSR 4 at 1440p and 4K on an RX 6650 XT, in a short section of the game.
+
+On Windows, the game itself is the same as in 0.18.9.
+
+**Linux:** the AppImage is back in this version and also has the 0.18.9 fixes. It needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is still updated manually. The package does not include the FSR 4 models; use FSR 3.1. We checked that the launcher opens, but not the game running on Linux.
+
+No game, firmware or save data is included.
+
 # Knack II PC 0.18.9
 
 ## Português
