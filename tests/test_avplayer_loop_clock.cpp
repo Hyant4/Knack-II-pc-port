@@ -1,5 +1,6 @@
 // Production frame delivery and clock with a deterministic host clock and synthetic frames.
 // The decoder, its threads and the presentation are not executed.
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -8,6 +9,7 @@
 #include <optional>
 #include <utility>
 #include <vector>
+using u32 = uint32_t;
 using u64 = uint64_t;
 struct TestClock {
     using duration = std::chrono::nanoseconds;
@@ -38,7 +40,8 @@ class AvPlayerSource {
 public:
     State m_state;
     Queue<Frame> m_video_frames, m_audio_frames;
-    Queue<int> m_video_buffers, m_video_packets, m_audio_packets;
+    Queue<int> m_video_buffers, m_retired_video_buffers, m_video_packets, m_audio_packets;
+    u32 m_max_num_video_framebuffers = 13;
     Signal m_video_buffers_cv;
     std::optional<Frame> m_current_video_frame;
     std::optional<TestClock::time_point> m_start_time{TestClock::time_point{}}, m_last_data_time;
@@ -48,7 +51,7 @@ public:
     std::optional<u64> m_last_audio_ts;
     std::atomic_bool m_is_paused = false, m_is_eof = false;
     std::atomic<uint32_t> m_pending_loops = 0;
-    u64 m_duration = 0;
+    u64 m_duration = 0, m_last_video_time = 0;
     bool IsActive();
     u64 CurrentTime();
     bool GetVideoData(AvPlayerFrameInfoEx&);
@@ -172,7 +175,89 @@ static void test_other_paths_are_unchanged() {
     check(once.source.CurrentTime() == PassMillis, "once", "final time", long(once.source.CurrentTime()));
 }
 
+static void test_delivered_buffer_is_kept_for_the_gpu() {
+    // A decoder that refills every free buffer at once, for each pool the player accepts.
+    for (int pool = 2; pool <= 16; ++pool) {
+        AvPlayerSource source;
+        source.m_max_num_video_framebuffers = u32(pool);
+        source.m_state.mode = AvPlayerAvSyncMode::None;
+        std::vector<int> delivered_at(pool, -1000);
+        for (int i = 0; i < pool; ++i) source.m_video_buffers.Push(i);
+        int decoded = 0, shortest = 1000, deliveries = 0;
+        for (int poll = 0; poll < 200; ++poll) {
+            while (source.m_video_buffers.Size()) {
+                const int buffer = *source.m_video_buffers.Pop();
+                shortest = std::min(shortest, deliveries - delivered_at[buffer]);
+                source.m_video_frames.Push({.buffer = buffer, .info = {.timestamp = u64(decoded++)}});
+            }
+            AvPlayerFrameInfoEx info{};
+            if (!source.GetVideoData(info)) continue;
+            check(info.timestamp == u64(deliveries), "buffers", "frames in order", long(info.timestamp));
+            delivered_at[source.m_current_video_frame->buffer] = ++deliveries;
+        }
+        check(deliveries == 200, "buffers", "playback never stalls", deliveries);
+        check(shortest == 1 + std::clamp(pool - 3, 0, 4), "buffers", "deliveries before reuse", shortest);
+    }
+}
+
+static void test_slow_game_keeps_the_movie_in_time() {
+    // Half a second without polls: the movie goes on from the clock, without a burst.
+    Player stall;
+    stall.AddPass(false);
+    stall.Poll(30);
+    stall.poll += 30;
+    stall.Poll(30);
+    const int burst = stall.Between(1000, 1500);
+    check(burst >= 14 && burst <= 17, "late", "frames in the half second after a stall", burst);
+    // A game at 7.5 fps shows the movie at its own speed, with fewer frames.
+    Player slow;
+    slow.AddPass(false); slow.AddPass(true);
+    for (int i = 0; i < 29; ++i) {
+        slow.poll += 7;
+        slow.Poll(1);
+        const long late = long(slow.source.CurrentTime()) - long(slow.deliveries.back().timestamp);
+        check(late <= 100, "late", "delay at 7.5 fps", late);
+    }
+    // Uneven polls of a 30 fps game lose nothing.
+    Player uneven;
+    uneven.AddPass(false);
+    for (int i = 0; i < 75; ++i) {
+        uneven.poll += i % 3 == 0 ? 2 : i % 3 == 1 ? 0 : 1;
+        uneven.Poll(1);
+    }
+    check(uneven.deliveries.size() == FramesPerPass, "late", "frames with uneven polls", long(uneven.deliveries.size()));
+}
+
+static void test_ntsc_movie_has_an_even_cadence() {
+    // One minute of a 29.97 fps movie, polled at 60 Hz with the jitter seen in the game.
+    AvPlayerSource source;
+    source.m_duration = 70000;
+    TestClock::time = {};
+    for (int i = 0; i < 2000; ++i) {
+        source.m_video_frames.Push({.buffer = i, .info = {.timestamp = u64(i) * 1001 / 30}});
+    }
+    int last = 0, uneven = 0, frames = 0;
+    unsigned random = 1;
+    for (int poll = 1; poll <= 3600; ++poll) {
+        random = random * 1103515245u + 12345u;
+        const long long jitter = (long long)(random >> 16 & 1023) * 6000 - 3000000; // +-3 ms
+        TestClock::time = TestClock::time_point{std::chrono::nanoseconds{poll * 1000000000LL / 60 + jitter}};
+        AvPlayerFrameInfoEx info{};
+        if (!source.GetVideoData(info)) continue;
+        const long early = long(info.timestamp) - long(source.CurrentTime());
+        check(early <= 8, "cadence", "milliseconds before its time", early);
+        uneven += frames++ && poll - last != 2;
+        last = poll;
+    }
+    check(frames >= 1797 && frames <= 1800, "cadence", "frames in a minute", frames);
+    // The drift itself is one poll every 16.7 seconds.
+    check(uneven <= 6, "cadence", "frames that did not last two polls", uneven);
+}
+
 int main() {
+    test_ntsc_movie_has_an_even_cadence();
+    test_slow_game_keeps_the_movie_in_time();
+    test_delivered_buffer_is_kept_for_the_gpu();
     test_loops();
     test_clock_restarts();
     test_stall_at_the_end_is_not_replayed();

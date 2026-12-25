@@ -338,6 +338,7 @@ bool AvPlayerSource::Stop() {
     m_current_video_frame.reset();
 
     m_video_buffers.Clear();
+    m_retired_video_buffers.Clear();
     m_audio_buffers.Clear();
     m_audio_packets.Clear();
     m_video_packets.Clear();
@@ -353,6 +354,7 @@ bool AvPlayerSource::Stop() {
     m_is_paused = false;
     m_is_eof = false;
     m_pending_loops = 0;
+    m_last_video_time = 0;
 
     return true;
 }
@@ -407,19 +409,53 @@ bool AvPlayerSource::GetVideoData(AvPlayerFrameInfoEx& video_info) {
             --m_pending_loops;
             current_time = 0;
         }
-        if (new_frame.info.timestamp > current_time) {
+        // tlg: a 29.97 fps movie drifts against a game polling at 60 Hz (the console's display runs
+        // at 59.94). While frames become due right at a poll, its jitter decides each one, and they
+        // last one and three polls in turn instead of two. A frame may come a little early if the
+        // current one was shown for its time, less the same margin; the drift then costs a single
+        // longer frame.
+        constexpr u64 MaxEarlyMillis = 8;
+        const u64 due = new_frame.info.timestamp;
+        if (due > current_time &&
+            (!m_current_video_frame.has_value() || due > current_time + MaxEarlyMillis ||
+             due - m_current_video_frame->info.timestamp >
+                 current_time - m_last_video_time + MaxEarlyMillis)) {
             return false;
         }
     }
 
     if (m_current_video_frame.has_value()) {
-        m_video_buffers.Push(std::move(m_current_video_frame->buffer));
+        // tlg: the GPU reads a frame a few game frames after the game received it, often when the
+        // next one is already current. The decoder refills a free buffer at once, so a buffer
+        // returned here showed a picture from the future, and then the video jumped back. It is
+        // kept for some more deliveries, leaving the decoder one buffer and a frame in the queue.
+        constexpr u32 MaxRetired = 4;
+        m_retired_video_buffers.Push(std::move(m_current_video_frame->buffer));
         m_current_video_frame.reset();
-        m_video_buffers_cv.Notify();
+        if (m_retired_video_buffers.Size() >
+            std::min(MaxRetired, std::max(m_max_num_video_framebuffers, 3u) - 3)) {
+            m_video_buffers.Push(std::move(*m_retired_video_buffers.Pop()));
+            m_video_buffers_cv.Notify();
+        }
     }
 
     auto frame = m_video_frames.Pop();
+    // tlg: a slow game asks for fewer frames than the movie has. Handing over every late frame
+    // plays it in slow motion, and then faster until it reaches the clock. Past a delay that no
+    // uneven poll causes, the newest due frame is next. The skipped ones never reached the GPU.
+    constexpr u64 MaxLateMillis = 100;
+    if (m_state.GetSyncMode() == AvPlayerAvSyncMode::Default &&
+        current_time > frame->info.timestamp + MaxLateMillis) {
+        while (m_video_frames.Size() != 0 &&
+               m_video_frames.Front().info.timestamp > frame->info.timestamp &&
+               m_video_frames.Front().info.timestamp <= current_time) {
+            m_video_buffers.Push(std::move(frame->buffer));
+            m_video_buffers_cv.Notify();
+            frame = m_video_frames.Pop();
+        }
+    }
     video_info = frame->info;
+    m_last_video_time = current_time;
 
     m_current_video_frame = std::move(frame);
     return true;

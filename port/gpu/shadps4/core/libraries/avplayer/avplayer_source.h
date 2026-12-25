@@ -215,11 +215,15 @@ private:
     std::atomic_bool m_is_eof = false;
     /// tlg: restarts made by the demuxer that the video clock has not reached yet.
     std::atomic<u32> m_pending_loops = 0;
+    /// tlg: CurrentTime() when the current video frame was delivered.
+    u64 m_last_video_time = 0;
 
     std::unique_ptr<IDataStreamer> m_up_data_streamer;
 
     AvPlayerQueue<GuestBuffer> m_audio_buffers;
     AvPlayerQueue<GuestBuffer> m_video_buffers;
+    /// tlg: delivered frames that the GPU may still read, oldest first.
+    AvPlayerQueue<GuestBuffer> m_retired_video_buffers;
 
     AvPlayerQueue<AVPacketPtr> m_audio_packets;
     AvPlayerQueue<AVPacketPtr> m_video_packets;
