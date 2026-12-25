@@ -54,11 +54,12 @@ static void put_uptr(void *data,size_t offset,uintptr_t value) {
 static void command(void *data,uint16_t size,uint32_t id) {
     memset(data,0,size); put_u16(data,0,size); put_u32(data,4,id);
 }
-static void configure_hevag(Ngs2Handle *voice) {
+static void configure_hevag_channels(Ngs2Handle *voice,uint32_t channels) {
     unsigned char cmd[0x28]; command(cmd,sizeof(cmd),UINT32_C(0x10000000));
-    put_u32(cmd,8,NGS2_WAVEFORM_HEVAG); put_u32(cmd,0x0c,1); put_u32(cmd,0x10,48000);
+    put_u32(cmd,8,NGS2_WAVEFORM_HEVAG); put_u32(cmd,0x0c,channels); put_u32(cmd,0x10,48000);
     assert(!ngs2_voice_control(voice,cmd));
 }
+static void configure_hevag(Ngs2Handle *voice) { configure_hevag_channels(voice,1); }
 static void set_state(Ngs2Handle *voice,uint32_t event) {
     unsigned char cmd[0x0c]; command(cmd,sizeof(cmd),6); put_u32(cmd,8,event);
     assert(!ngs2_voice_control(voice,cmd));
@@ -228,11 +229,67 @@ static void test_stop_generation_and_destroy_during_decode(void) {
     assert(!ngs2_compressed_bytes);
 }
 
+/* Stereo HE-VAG alternates one 16-byte frame per channel, each with its own history. */
+static void test_stereo_interleave(void) {
+    enum { FRAMES=20 };
+    unsigned char left[FRAMES*16],right[FRAMES*16],stereo[FRAMES*32];
+    fill_frames(left,FRAMES,29,9,1); fill_frames(right,FRAMES,127,10,1);
+    for (unsigned f=0;f<FRAMES;++f) {
+        memcpy(stereo+f*32,left+f*16,16); memcpy(stereo+f*32+16,right+f*16,16);
+    }
+    static int16_t expected[2][768]; int32_t history[2][4]={{0}}; uint8_t flag;
+    for (unsigned f=0;f<FRAMES;++f) {
+        ngs2_hevag_decode_frame(left+f*16,history[0],expected[0]+f*28,&flag);
+        ngs2_hevag_decode_frame(right+f*16,history[1],expected[1]+f*28,&flag);
+    }
+    Ngs2Handle *system=NULL,*rack=NULL,*voice=NULL; setup(&system,&rack,&voice,1);
+    configure_hevag_channels(voice,2); enqueue(voice,stereo,sizeof(stereo),1);
+    assert(ngs2_voice_locked(voice)->atrac9 && "stereo HEVAG must be admitted"); set_state(voice,0);
+    Ngs2Atrac9Voice *state=wait_decoded(voice,FRAMES*2,1);
+    pthread_mutex_lock(&ngs2_lock);
+    assert(!state->events_rejected && !state->decode_errors && state->hevag.terminal_seen);
+    assert(state->hevag.decoded_samples==FRAMES*2*28 && !state->hevag.carry_samples);
+    assert(state->pcm_count==3 && state->hevag.tail_flushes==1);
+    for (unsigned g=0;g<3;++g) {
+        const Ngs2PcmGrain *grain=&state->fifo[(state->pcm_read+g)%NGS2_ATRAC9_FIFO_CAPACITY];
+        assert(grain->channels==2 && grain->frames==256);
+        for (unsigned i=0;i<256;++i) for (unsigned c=0;c<2;++c)
+            assert(grain->pcm[i*2+c]==expected[c][g*256+i]);
+    }
+    pthread_mutex_unlock(&ngs2_lock);
+
+    /* A closed stream without an end flag still publishes both channels of its tail. */
+    stereo[1]=stereo[17]=0; set_state(voice,2); configure_hevag_channels(voice,2);
+    enqueue(voice,stereo,32,2); set_state(voice,0); state=wait_decoded(voice,FRAMES*2+2,1);
+    end_segments(voice);
+    for (unsigned spin=0;spin<10000;++spin) {
+        pthread_mutex_lock(&ngs2_lock); int flushed=state->hevag.terminal_seen; pthread_mutex_unlock(&ngs2_lock);
+        if (flushed) break;
+        Sleep(1);
+    }
+    pthread_mutex_lock(&ngs2_lock);
+    assert(state->pcm_count==1 && state->fifo[state->pcm_read].channels==2);
+    int right_heard=0;
+    for (unsigned i=0;i<28;++i) right_heard|=state->fifo[state->pcm_read].pcm[i*2+1];
+    assert(right_heard);
+    for (unsigned i=56;i<512;++i) assert(!state->fifo[state->pcm_read].pcm[i]);
+    pthread_mutex_unlock(&ngs2_lock);
+
+    /* Half a stereo pair is not decodable input. */
+    set_state(voice,2); configure_hevag_channels(voice,2);
+    enqueue(voice,stereo,16,3); set_state(voice,0);
+    for (unsigned spin=0;spin<10000 && !state->faulted;++spin) Sleep(1);
+    pthread_mutex_lock(&ngs2_lock); assert(state->faulted && !state->pcm_count);
+    pthread_mutex_unlock(&ngs2_lock);
+    assert(!ngs2_system_destroy(system,NULL)); assert(!ngs2_compressed_bytes);
+}
+
 int main(void) {
     test_reference_vectors();
     test_grains_and_segment_continuity();
     test_tail_lifecycle();
     test_stop_generation_and_destroy_during_decode();
+    test_stereo_interleave();
     puts("PASS: NGS2 HLE-2.2C HEVAG reference, carry, terminal flush, Stop, generation and Destroy");
     return 0;
 }
