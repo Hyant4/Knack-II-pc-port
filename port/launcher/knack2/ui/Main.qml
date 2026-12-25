@@ -114,6 +114,46 @@ ApplicationWindow {
         contentItem: Label { text: qsTr("A atualização será desfeita usando o backup. Arquivos alterados depois da atualização bloqueiam a restauração para preservar suas mudanças."); wrapMode: Text.WordWrap; textFormat: Text.PlainText }
         onAccepted: if (backend.updateManager) backend.updateManager.restore()
     }
+    Dialog {
+        id: launcherUpdateDialog; objectName: "launcherUpdateDialog"
+        readonly property var updater: backend.launcherUpdate
+        readonly property bool working: updater ? updater.busy : false
+        title: qsTr("Atualizar launcher")
+        modal: true; anchors.centerIn: parent; width: Math.min(window.width - 80, 560)
+        closePolicy: working ? Popup.NoAutoClose : Popup.CloseOnEscape
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                text: updaterVersion.length ? "V" + launcherVersion + "  →  V" + updaterVersion : ""
+                readonly property string updaterVersion: launcherUpdateDialog.updater ? launcherUpdateDialog.updater.availableVersion : ""
+                visible: text.length > 0; font.pixelSize: 18; font.weight: Font.DemiBold
+            }
+            Hint { text: qsTr("Tamanho do download: ") + (launcherUpdateDialog.updater ? launcherUpdateDialog.updater.downloadSize : ""); visible: !launcherUpdateDialog.working }
+            Hint { text: qsTr("O launcher baixa a versão nova do GitHub, confere os arquivos e reabre sozinho. Saves, configurações e a pasta do jogo não mudam.") }
+            Hint { text: qsTr("Encerre o jogo antes de atualizar."); visible: !launcherUpdateDialog.working && !backend.editable; color: "#d6bb84" }
+            Label {
+                objectName: "launcherUpdateProgress"
+                text: launcherUpdateDialog.updater ? launcherUpdateDialog.updater.status : ""
+                visible: text.length > 0; wrapMode: Text.WordWrap; textFormat: Text.PlainText; Layout.fillWidth: true
+                color: launcherUpdateDialog.updater && launcherUpdateDialog.updater.failed ? "#f0c2b9" : "#d6deeb"
+            }
+        }
+        footer: RowLayout {
+            spacing: 10
+            ActionButton { Layout.leftMargin: 16; Layout.bottomMargin: 14; text: qsTr("Ver novidades"); onClicked: launcherUpdateDialog.updater.openNotes() }
+            Item { Layout.fillWidth: true }
+            ActionButton {
+                objectName: "launcherUpdateCancel"; Layout.bottomMargin: 14; text: qsTr("Cancelar")
+                onClicked: launcherUpdateDialog.working ? launcherUpdateDialog.updater.cancel() : launcherUpdateDialog.close()
+            }
+            ActionButton {
+                objectName: "launcherUpdateConfirm"; Layout.rightMargin: 16; Layout.bottomMargin: 14
+                text: qsTr("Atualizar agora"); primary: true
+                enabled: backend.editable && launcherUpdateDialog.updater && launcherUpdateDialog.updater.availableVersion.length > 0
+                onClicked: launcherUpdateDialog.updater.install()
+            }
+        }
+    }
     Connections {
         target: backend.updateManager
         function onPreviewReady() { updateConfirm.open(); }
@@ -169,7 +209,14 @@ ApplicationWindow {
                         }
                     }
                 }
-                Label { objectName: "launcherVersionLabel"; text: launcherVersion === "dev" ? "dev" : "V" + launcherVersion; color: "#b7bdca"; font.pixelSize: 11 }
+                ActionButton {
+                    id: launcherUpdateButton
+                    objectName: "launcherUpdateButton"; implicitHeight: 34; primary: true
+                    visible: backend.launcherUpdate ? backend.launcherUpdate.availableVersion.length > 0 : false
+                    text: qsTr("Atualizar launcher")
+                    onClicked: launcherUpdateDialog.open()
+                }
+                Label { objectName: "launcherVersionLabel"; visible: window.width >= 1060 || !launcherUpdateButton.visible; text: launcherVersion === "dev" ? "dev" : "V" + launcherVersion; color: "#b7bdca"; font.pixelSize: 11 }
             }
         }
         StackLayout {
@@ -340,6 +387,39 @@ ApplicationWindow {
                                 Hint { text: qsTr("Para jogar em cooperativo, selecione dois jogadores e conecte dois controles."); font.pixelSize: 12 }
                             }
                         }
+                            Section {
+                                objectName: "launcherUpdateSection"
+                                visible: window.settingsTab === 0 && backend.launcherUpdate !== null && backend.launcherUpdate.supported
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: visible ? launcherUpdateRows.implicitHeight + 40 : 0
+                                ColumnLayout {
+                                    id: launcherUpdateRows
+                                    anchors.fill: parent; anchors.margins: 20; spacing: 12
+                                    SectionTitle { text: qsTr("Atualizações do launcher") }
+                                    RowLayout {
+                                        SettingLabel { text: qsTr("Procurar atualizações ao abrir") }
+                                        OptionSwitch {
+                                            objectName: "automaticUpdateCheck"
+                                            Accessible.name: qsTr("Procurar atualizações ao abrir")
+                                            checked: backend.launcherUpdate ? backend.launcherUpdate.automatic : false
+                                            onToggled: backend.launcherUpdate.setAutomatic(checked)
+                                        }
+                                    }
+                                    RowLayout {
+                                        Hint {
+                                            objectName: "launcherUpdateStatus"
+                                            text: !backend.launcherUpdate ? "" : backend.launcherUpdate.status.length ? backend.launcherUpdate.status
+                                                : backend.launcherUpdate.availableVersion.length ? qsTr("Versão disponível: ") + "V" + backend.launcherUpdate.availableVersion
+                                                : qsTr("A consulta ao GitHub não envia dados do jogo nem dos saves.")
+                                        }
+                                        ActionButton {
+                                            objectName: "checkLauncherUpdate"; text: qsTr("Procurar agora")
+                                            enabled: backend.launcherUpdate ? !backend.launcherUpdate.checking && !backend.launcherUpdate.busy : false
+                                            onClicked: backend.launcherUpdate.check()
+                                        }
+                                    }
+                                }
+                            }
                             Section {
                                 objectName: "gpuPresetSection"
                                 visible: window.settingsTab === 1

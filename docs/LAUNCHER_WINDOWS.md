@@ -43,6 +43,26 @@ na próxima abertura, o caminho reaparece, mas a validação continua obrigatór
 Essa gravação não salva outros ajustes ainda não confirmados. Use **Salvar
 configurações** para persistir idioma e ajustes gráficos.
 
+## Atualização do launcher
+
+No pacote do Windows, o launcher consulta ao abrir a release mais recente do projeto
+no GitHub. Prévias não são oferecidas. Quando existe versão nova, aparece o botão
+**Atualizar launcher**; nada é baixado antes de clicar em **Atualizar agora**.
+
+O launcher baixa o ZIP, compara o SHA-256 com o `SHA256SUMS.txt` da release, confere cada
+arquivo com `FILE-MANIFEST.json`, troca os arquivos e reabre. Se algo falhar, a versão
+anterior volta. Uma queda de energia durante a troca é desfeita na próxima abertura.
+Saves, configurações e a pasta do jogo não são alterados. Arquivos do pacote editados
+pelo usuário ficam guardados em `.knack-update/`, na pasta do launcher.
+
+Toda release precisa publicar `SHA256SUMS.txt` e `Knack-II-Windows-x64-V<versão>.zip`;
+sem eles, ela não é oferecida.
+
+A consulta pode ser desligada em **Configurações > Geral > Atualizações do launcher**.
+Ela não envia dados do jogo nem dos saves. O AppImage e a execução pelo código-fonte
+não se atualizam sozinhos. Versões até a 0.18.9 não têm esse recurso: baixe uma vez,
+manualmente, a primeira versão que o inclui.
+
 ## Predefinição de desempenho para GTX 1060
 
 Em **Configurações > Vídeo > Predefinições de compatibilidade**, o novo perfil
