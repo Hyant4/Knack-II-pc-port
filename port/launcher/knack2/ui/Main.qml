@@ -445,6 +445,27 @@ ApplicationWindow {
                                 spacing: 12
                                 SectionTitle { text: qsTr("Imagem e apresentação"); glyph: "monitor" }
                                 RowLayout {
+                                    visible: backend.gpuDevices.length > 1 || backend.settings.gpu_device !== "auto"
+                                    SettingLabel { text: qsTr("Placa de vídeo") }
+                                    OptionSelect {
+                                        id: gpuDeviceControl
+                                        objectName: "gpuDevice"
+                                        readonly property string saved: backend.settings.gpu_device
+                                        readonly property var listed: ["auto"].concat(backend.gpuDevices.map(gpu => gpu.id))
+                                        readonly property var choices: listed.includes(saved) ? listed : listed.concat(saved)
+                                        Layout.preferredWidth: 380
+                                        model: [qsTr("Automática")].concat(backend.gpuDevices.map(gpu => gpu.name), listed.includes(saved) ? [] : ["GPU " + saved])
+                                        currentIndex: choices.indexOf(saved)
+                                        onModelChanged: Qt.callLater(function() {
+                                            gpuDeviceControl.currentIndex = Qt.binding(function() {
+                                                return gpuDeviceControl.choices.indexOf(gpuDeviceControl.saved);
+                                            });
+                                        })
+                                        Accessible.name: qsTr("Placa de vídeo")
+                                        onActivated: backend.setSetting("gpu_device", choices[currentIndex])
+                                    }
+                                }
+                                RowLayout {
                                     Layout.fillWidth: true
                                     SettingLabel { text: qsTr("Modo de janela") }
                                     OptionSelect {

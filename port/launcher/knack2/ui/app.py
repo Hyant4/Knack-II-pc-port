@@ -147,6 +147,7 @@ def main(argv=None):
     app.aboutToQuit.connect(backend.shutdown)
     if not args.demo:
         QTimer.singleShot(0, backend.autoValidateSavedDump)
+        QTimer.singleShot(0, backend.loadGpuDevices)
     capture_failed = []
 
     def finish():

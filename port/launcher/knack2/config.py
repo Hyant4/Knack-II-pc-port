@@ -34,6 +34,7 @@ GPU_DIAGNOSTIC_ENV = {
 # Keys that the Knack II launcher is authorized to modify in knack2.ini
 ALLOWED_MANAGED_KEYS = frozenset({
     'rx580_preset',
+    'gpu_device',
     'display_mode',
     'window_resolution',
     'internal_resolution',
@@ -197,6 +198,8 @@ def sanitize_and_validate_key_value(raw_key: Any, raw_value: Any | None) -> tupl
         if val not in ('0', '1'):
             raise ValueError(f"Valor booleano inválido para '{key}': '{val}' (esperado 0/1)")
         return key, val
+    if key == 'gpu_device':
+        return key, val if val == 'auto' else _validate_int_range(key, val, 0, 15)
     if key in GPU_DIAGNOSTIC_ENV:
         if val not in ('auto', '0', '1'):
             raise ValueError(f"Diagnóstico GPU inválido para '{key}': '{val}' (esperado auto/0/1)")
@@ -281,6 +284,10 @@ def gpu_diagnostic_environment(settings: Mapping[str, Any]) -> dict[str, str]:
             overrides[variable] = value
     if rx580 == '1':
         overrides['TLG_RX580_PRESET'] = '1'
+    # Not a diagnostic: GPU presets reset every GPU_DIAGNOSTIC_ENV key and must keep this choice.
+    _, device = sanitize_and_validate_key_value('gpu_device', settings.get('gpu_device', 'auto'))
+    if device not in (None, 'auto'):
+        overrides['TLG_GPU_ID'] = device
     return overrides
 
 

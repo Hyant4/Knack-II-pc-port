@@ -117,6 +117,14 @@ int main(void) {
     assert(trophy_unlock_state(1,1,flags,&count)==0 && !flags[0] && !flags[3] && count==0);
     assert(trophy_unlock_state(1,1,NULL,&count)==TROPHY_INVALID && trophy_release(0)==TROPHY_INVALID);
 
+    /* Knack II calls these when the end credits finish; a missing one stops the session. */
+    static const char *const capture[]={"sceScreenShotEnable","sceScreenShotDisable","sceVideoRecordingSetInfo"};
+    for (size_t i=0;i<sizeof(capture)/sizeof(*capture);++i) {
+        const RuntimeExport *found=NULL;
+        for (size_t j=0;j<sizeof(exports)/sizeof(*exports);++j) if (!strcmp(exports[j].name,capture[i])) found=&exports[j];
+        assert(found && found->function==(void *)ok_void);
+    }
+
     float ratio=0; assert(safe_area(&ratio)==0 && ratio==1.0f && safe_area(NULL)==SYSTEM_PARAMETER);
     puts("services test: ok");
     return 0;

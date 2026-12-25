@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -62,6 +63,7 @@ if HAS_QT:
     from PySide6.QtQuickControls2 import QQuickStyle
     from PySide6.QtTest import QTest
     from port.launcher.knack2.ui.app import create_window
+    from port.launcher.knack2.ui import real
     from port.launcher.knack2.ui.real import RealBackend
 
 
@@ -72,6 +74,61 @@ class WindowUiTests(unittest.TestCase):
         QQuickStyle.setStyle('Basic')
         cls.app = QGuiApplication.instance() or QGuiApplication(['knack-graphics-tests'])
         cls.app.setQuitOnLastWindowClosed(False)
+
+    def test_gpu_selector_lists_devices_and_persists_the_choice(self):
+        listing = '0\tIntel Iris Xe\tintegrated\ton\t0\n1\tNVIDIA RTX 3060\tdiscrete\ton\t1\nnoise\n'
+        with tempfile.TemporaryDirectory() as temporary:
+            runtime = Path(temporary) / 'Knack II.exe'
+            self.assertEqual(real.list_gpu_devices(runtime), [])  # Tool not packaged.
+            runtime.with_name('tlg-gpu-capabilities.exe').touch()
+            with patch.object(real.subprocess, 'run', side_effect=subprocess.TimeoutExpired('gpu', 15)):
+                self.assertEqual(real.list_gpu_devices(runtime), [])
+            backend = RealBackend(data_dir=temporary)
+            engine = window = None
+            try:
+                engine, window, _ = create_window(backend)
+                window.setProperty('page', 1)
+                window.setProperty('settingsTab', 1)
+                QTest.qWait(60)
+                selector = window.findChild(QObject, 'gpuDevice')
+                self.assertFalse(selector.property('visible'))
+                completed = subprocess.CompletedProcess([], 0, stdout=listing)
+                with patch.object(real, 'runtime_path', return_value=runtime), \
+                        patch.object(real.subprocess, 'run', return_value=completed):
+                    backend.loadGpuDevices()
+                    deadline = time.monotonic() + 5
+                    while not backend.gpuDevices and time.monotonic() < deadline:
+                        QTest.qWait(10)
+                self.assertTrue(selector.property('visible'))
+                self.assertEqual(selector.property('count'), 3)
+                self.assertEqual(selector.property('currentIndex'), 0)
+                selector.forceActiveFocus()
+                for _ in range(2):
+                    QTest.keyClick(window, Qt.Key_Down)
+                    QTest.qWait(15)
+                self.assertEqual(selector.property('displayText'), '1: NVIDIA RTX 3060')
+                self.assertEqual(backend.settings['gpu_device'], '1')
+                backend.saveSettings()
+                restored = RealBackend(data_dir=temporary)
+                self.assertEqual(restored.settings['gpu_device'], '1')
+                restored.shutdown()
+                devices = backend.gpuDevices
+                # A saved choice stays selected without the list, when it arrives and on retranslation.
+                for listed, language, shown in (([], 'pt-BR', 'GPU 1'), (devices, 'pt-BR', '1: NVIDIA RTX 3060'),
+                                                (devices, 'en-US', '1: NVIDIA RTX 3060')):
+                    backend._apply_gpu_devices(listed)
+                    backend.setUiLanguage(language)
+                    QTest.qWait(30)
+                    self.assertTrue(selector.property('visible'))
+                    self.assertEqual(selector.property('displayText'), shown)
+                self.assertEqual(backend.settings['gpu_device'], '1')
+            finally:
+                if window is not None:
+                    window.close()
+                backend.shutdown()
+                if engine is not None:
+                    engine.deleteLater()
+                QTest.qWait(60)
 
     def test_real_keyboard_selection_persistence_and_display_mode(self):
         with tempfile.TemporaryDirectory() as temporary, patch('subprocess.Popen',

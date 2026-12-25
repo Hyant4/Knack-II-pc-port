@@ -92,6 +92,8 @@ CHINESE = {
     'Equilibrado': '平衡',
     'Desempenho': '性能',
     'FSR temporal processa a cena antes da interface. FSR 4 requer modelos locais e GPU compatível; usa FSR 3.1 se indisponível.': '时域 FSR 在合成界面前处理场景。FSR 4 需要本地模型和兼容 GPU，条件不满足时回退到 FSR 3.1。',
+    'Placa de vídeo': '显卡',
+    'Automática': '自动',
     'Resolução da janela': '窗口分辨率',
     'Automática (ajustar à tela)': '自动（适合屏幕）',
     'Aplica na próxima sessão e ajusta à área útil da tela. Tela cheia e sem borda usam a resolução do desktop.': '下次启动时适配屏幕可用区域。全屏和无边框模式使用桌面分辨率。',

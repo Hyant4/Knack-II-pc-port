@@ -93,6 +93,8 @@ RUSSIAN = {
     'Equilibrado': 'Баланс',
     'Desempenho': 'Производительность',
     'FSR temporal processa a cena antes da interface. FSR 4 requer modelos locais e GPU compatível; usa FSR 3.1 se indisponível.': 'Временной FSR обрабатывает сцену до наложения интерфейса. FSR 4 требует локальных моделей и совместимой видеокарты; иначе используется FSR 3.1.',
+    'Placa de vídeo': 'Видеокарта',
+    'Automática': 'Автоматически',
     'Resolução da janela': 'Разрешение окна',
     'Automática (ajustar à tela)': 'Автоматически (по размеру экрана)',
     'Aplica na próxima sessão e ajusta à área útil da tela. Tela cheia e sem borda usam a resolução do desktop.': 'Применяется в следующем сеансе с учётом рабочей области экрана. Полноэкранный и безрамочный режимы используют разрешение рабочего стола.',
