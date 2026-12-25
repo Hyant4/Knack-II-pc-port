@@ -260,6 +260,14 @@ def runtime_environment(out, *, pad_file=None, capture_dir=None, local_users=1, 
     env.update(game_identity_environment(ROOT))  # Fixed local identity, never inherited from another port.
     # Startup-only GPU choices come from the validated INI, after inherited overrides are filtered.
     env.update(TLG_READBACKS=readbacks, TLG_EAGER_READBACK=eager if readbacks == '2' else '0')
+    if readbacks == '2':
+        # Only the guest thread that reads GPU data waits for it, not the GPU command thread, and
+        # draws are submitted in smaller batches so that wait is shorter (the runtime's 1024 is
+        # more than a Knack II frame records). deferred_readback=0 in the INI restores the old path.
+        deferred = settings.get('deferred_readback') != '0'
+        env['TLG_DEFERRED_READBACK'] = str(int(deferred))
+        if deferred:
+            env['TLG_SUBMIT_DRAWS'] = '128'
     if preload == '1':
         env.update(TLG_PIPELINE_BINARIES='0', TLG_BACKGROUND_WARMUP='0', TLG_PARALLEL_WARMUP='1')
     # Explicit, validated diagnostic choices take precedence over startup defaults.
@@ -482,6 +490,7 @@ def _main(argv, lifetime):
               'local_users': args.local_users, 'p2_user_id': args.p2_user_id, 'language': language,
               'user_data': str(user),
               'gpu_readbacks': int(env['TLG_READBACKS']), 'eager_readback': env['TLG_EAGER_READBACK'] == '1',
+              'deferred_readback': env.get('TLG_DEFERRED_READBACK') == '1',
               'shader_preload': env.get('TLG_BACKGROUND_WARMUP') == '0',
               'vulkan_validation_requested': args.vulkan_validation,
               'rx580_preset': env.get('TLG_RX580_PRESET') == '1',
