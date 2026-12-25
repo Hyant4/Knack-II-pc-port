@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 import queue
+import subprocess
 import threading
 import uuid
 from functools import partial
@@ -19,7 +21,7 @@ from ..runner import KnackRunner, RunnerState
 from ..languages import BY_CODE, REGION_LANGUAGES, UI_LANGUAGES
 from ..identity import runtime_path
 from ..storage import application_data_root, profile_user
-from ..paths import project_root
+from ..paths import external_process_environment, project_root
 from .backend import Backend, DEFAULTS, MAX_LINE
 from .update import UpdateController
 
@@ -34,10 +36,27 @@ LABELS = {'IDLE': 'Pronto', 'STARTING': 'Iniciando sessão', 'RUNNING': 'Supervi
           'STOPPING': 'Encerrando sessão', 'FINISHED': 'Sessão encerrada', 'FAILED': 'Falha na sessão'}
 
 
+def list_gpu_devices(runtime):
+    """GPUs in TLG_GPU_ID order; empty when the packaged tool is absent or fails."""
+    tool = runtime.with_name('tlg-gpu-capabilities' + runtime.suffix)
+    if not tool.is_file():
+        return []
+    try:
+        result = subprocess.run([str(tool), '--list'], stdin=subprocess.DEVNULL, capture_output=True,
+                                encoding='utf-8', errors='replace', timeout=15, check=True,
+                                env=external_process_environment(),
+                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    rows = [line.split('\t') for line in result.stdout.splitlines()]
+    return [{'id': row[0], 'name': f'{row[0]}: {row[1]}'} for row in rows if len(row) >= 2 and row[0].isdecimal()]
+
+
 class RealBackend(Backend):
     sessionChanged = Signal()
     closeReady = Signal()
     _stateTokenArrived = Signal(str, object, str, str)
+    _gpuDevicesArrived = Signal(object)
 
     def __init__(self, *, data_dir=None, session_factory=KnackRunner, auto_play=False,
                  experimental_build=False, initial_language=None, initial_ui_language=None, **kwargs):
@@ -76,6 +95,7 @@ class RealBackend(Backend):
         self._auto_play_record = None
         self.changed.connect(self.sessionChanged.emit)
         self._stateTokenArrived.connect(self._apply_token_state, Qt.QueuedConnection)
+        self._gpuDevicesArrived.connect(self._apply_gpu_devices, Qt.QueuedConnection)
         self._metadata = ''
         self._notification = 'Selecione e valide seu dump. O jogo inicia somente ao clicar em Jogar.'
         saved = config.load_launcher_settings(self.workspace / 'launcher_settings.json')
@@ -347,6 +367,19 @@ class RealBackend(Backend):
     def _post_session_log(self, token, source, line):
         if token == self._generation:
             self.post_log(source, line)
+
+    @Slot()
+    def loadGpuDevices(self):
+        def work():
+            devices = list_gpu_devices(runtime_path(ROOT / 'port'))
+            if not self._closed:
+                self._gpuDevicesArrived.emit(devices)
+        threading.Thread(target=work, name='gpu-devices', daemon=True).start()
+
+    @Slot(object)
+    def _apply_gpu_devices(self, devices):
+        self._gpu_devices = devices
+        self.gpuDevicesChanged.emit()
 
     @Slot(str, object, str, str)
     def _apply_token_state(self, token, state, session_id, error):

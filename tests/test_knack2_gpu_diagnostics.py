@@ -258,6 +258,22 @@ class GpuDiagnosticsTests(unittest.TestCase):
         self.assertIn('GPU diagnostic overrides: pipeline_binaries=0, bp06=1, compute_async_build=0',
                       output.getvalue())
 
+    def test_gpu_choice_reaches_runtime_and_survives_presets(self):
+        ini = self.root / 'gpu.ini'
+        settings = {'gpu_device': '1'}
+        for profile in GPU_PRESETS:
+            settings.update(gpu_preset_targets(profile['id']))
+        for choice, expected in ((settings['gpu_device'], '1'), ('0', '0'), ('auto', None)):
+            config.update_knack2_ini(ini, {'gpu_device': choice})
+            with patch.dict(os.environ, {'TLG_GPU_ID': '7'}):
+                env = supervisor.runtime_environment(self.root, config_file=ini)
+            self.assertEqual(env.get('TLG_GPU_ID'), expected)
+        before = ini.read_bytes()
+        for value in ('-1', '16', 'AMD', '', '1\nTLG_GPU_ID=2'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                config.update_knack2_ini(ini, {'gpu_device': value})
+            self.assertEqual(ini.read_bytes(), before)
+
     def test_residual_rx_flags_and_inherited_marker_cannot_enable_preset(self):
         ini = self.root / 'residual.ini'
         for marker in ('0', None):

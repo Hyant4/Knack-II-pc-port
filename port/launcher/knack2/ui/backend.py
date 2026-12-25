@@ -30,7 +30,7 @@ DEFAULTS = {'display_mode': 'windowed', 'window_resolution': 'auto', 'vsync': '1
             'fsr1': '0', 'rcas': '0', 'rcas_strength': '50',
             'mouse_enabled': '0', 'mouse_invert_y': '0',
             'gpu_readbacks': '2', 'eager_readback': '0', 'shader_preload': '1',
-            'rx580_preset': '0',
+            'rx580_preset': '0', 'gpu_device': 'auto',
             **{key: 'auto' for key in config.GPU_DIAGNOSTIC_ENV}}
 STATE_LABELS = {'IDLE': 'Pronto para simular', 'STARTING': 'Iniciando simulação',
                 'RUNNING': 'Simulação em execução', 'STOPPING': 'Encerrando simulação',
@@ -82,6 +82,7 @@ class LogModel(QAbstractListModel):
 class Backend(QObject):
     changed = Signal()
     settingsChanged = Signal()
+    gpuDevicesChanged = Signal()
     uiLanguageChanged = Signal()
     _stateArrived = Signal(object, str, str)
 
@@ -113,6 +114,7 @@ class Backend(QObject):
         self._validate_dump = validate_dump
         self._validation_thread = None
         self._settings = dict(DEFAULTS)
+        self._gpu_devices = []
         self._selected_gpu_preset = None
         self._gtx1060_diagnostic = 'off'
         self._workspace = tempfile.TemporaryDirectory(prefix='knack2-f3a-')
@@ -165,6 +167,7 @@ class Backend(QObject):
     settings = Property('QVariantMap', lambda self: dict(self._settings), notify=settingsChanged)
     windowResolutions = Property('QVariantList', lambda self: list(config.VALID_WINDOW_RESOLUTIONS), constant=True)
     internalResolutions = Property('QVariantList', lambda self: list(config.VALID_INTERNAL_RESOLUTIONS), constant=True)
+    gpuDevices = Property('QVariantList', lambda self: list(self._gpu_devices), notify=gpuDevicesChanged)
     supervisorLogs = Property(QObject, lambda self: self.supervisor_model, constant=True)
     guestLogs = Property(QObject, lambda self: self.guest_model, constant=True)
 

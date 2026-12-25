@@ -186,6 +186,8 @@ MESSAGES = {
         'Temporal FSR processes the scene before UI composition. FSR 4 needs local models and a compatible GPU; falls back to FSR 3.1 if unavailable.',
         'FSR temporal procesa la escena antes de la interfaz. FSR 4 requiere modelos locales y una GPU compatible; usa FSR 3.1 si no está disponible.',
         'FSR temporel traite la scène avant l’interface. FSR 4 nécessite des modèles locaux et un GPU compatible ; sinon FSR 3.1 est utilisé.'],
+    'Placa de vídeo': ['Graphics card', 'Tarjeta gráfica', 'Carte graphique'],
+    'Automática': ['Automatic', 'Automática', 'Automatique'],
     'Resolução da janela': ['Window resolution', 'Resolución de ventana', 'Résolution de la fenêtre'],
     'Automática (ajustar à tela)': ['Automatic (fit to screen)', 'Automática (ajustar a pantalla)', 'Automatique (adapter à l’écran)'],
     'Aplica na próxima sessão e ajusta à área útil da tela. Tela cheia e sem borda usam a resolução do desktop.': [
