@@ -5,8 +5,12 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+import subprocess
 import sys
 from ..languages import BY_CODE, UI_LANGUAGES
+# Loaded up front: once an update swaps the executable, a frozen app cannot import from it.
+from ..app_update import LAUNCHER
+from ..paths import project_root
 
 
 def _configure_cli_streams():
@@ -16,6 +20,14 @@ def _configure_cli_streams():
             stream.reconfigure(encoding='utf-8', errors='replace')
         except (AttributeError, OSError):
             pass
+
+
+def restart_launcher():
+    """Open the installed launcher again with the same options, without starting the game."""
+    # The new program must unpack its own files, not reuse this process's extraction.
+    environment = {**os.environ, 'PYINSTALLER_RESET_ENVIRONMENT': '1'}
+    subprocess.Popen([str(project_root() / LAUNCHER), *(value for value in sys.argv[1:] if value != '--play')],
+                     cwd=project_root(), env=environment, close_fds=True)
 
 
 def create_window(backend=None):
@@ -148,6 +160,8 @@ def main(argv=None):
     if not args.demo:
         QTimer.singleShot(0, backend.autoValidateSavedDump)
         QTimer.singleShot(0, backend.loadGpuDevices)
+        QTimer.singleShot(0, backend.launcherUpdate.checkAtStartup)
+        backend.launcherUpdate.restartReady.connect(window.close)
     capture_failed = []
 
     def finish():
@@ -163,4 +177,6 @@ def main(argv=None):
     finally:
         backend.shutdown()
         del engine
+    if not args.demo and backend.launcherUpdate.restart_requested:
+        restart_launcher()
     return 4 if capture_failed else code

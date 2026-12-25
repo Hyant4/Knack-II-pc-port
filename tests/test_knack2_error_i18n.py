@@ -131,7 +131,7 @@ class ErrorCatalogTests(unittest.TestCase):
             return None
 
         for name in ('validator.py', 'pkg_update.py', 'pkg_base.py', 'config.py', 'runner.py', 'storage.py',
-                     'paths.py', 'ui/backend.py', 'ui/real.py', 'ui/demo.py', 'ui/app.py'):
+                     'paths.py', 'app_update.py', 'ui/backend.py', 'ui/real.py', 'ui/demo.py', 'ui/app.py'):
             tree = ast.parse((ROOT / 'port/launcher/knack2' / name).read_text(encoding='utf-8'))
             for node in ast.walk(tree):
                 if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args):

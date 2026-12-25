@@ -258,4 +258,10 @@ CHINESE_ERRORS = {
     'PKG file size is different': 'PKG 文件大小不符',
     'PKG metadata too large': 'PKG 元数据过大',
     'PKG must be outside staging': 'PKG 必须位于暂存目录之外',
+    'Não foi possível acessar o GitHub. Verifique a conexão e tente de novo.': '无法连接 GitHub。请检查网络后重试。',
+    'Pacote de atualização inválido.': '更新包无效。',
+    'O download não confere com a release publicada.': '下载的文件与已发布的版本不符。',
+    'Espaço livre insuficiente para a atualização.': '可用空间不足，无法更新。',
+    'Sem permissão para gravar na pasta do launcher.': '没有写入启动器文件夹的权限。',
+    'Reinicie o launcher para concluir a atualização anterior.': '请重新启动启动器以完成上一次更新。',
 }

@@ -138,6 +138,7 @@ class Backend(QObject):
                              if entry['code'] == self._language), -1), notify=changed)
     isDemo = Property(bool, lambda self: not getattr(self, '_real_mode', False), constant=True)
     updateManager = Property(QObject, lambda self: getattr(self, '_updates', None), constant=True)
+    launcherUpdate = Property(QObject, lambda self: getattr(self, '_launcher_update', None), constant=True)
     editable = Property(bool, lambda self: self._editable(), notify=changed)
     gpuPresets = Property('QVariantList', lambda self: [
         {'id': profile['id'], 'experimental': profile['experimental'],

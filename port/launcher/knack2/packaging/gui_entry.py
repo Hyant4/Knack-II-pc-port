@@ -67,6 +67,19 @@ def packaging_check(report):
     return 0
 
 
+def finish_update(stream):
+    """Undo an interrupted launcher update, or clean up after a finished one."""
+    from port.launcher.knack2.app_update import recover
+    from port.launcher.knack2.ui.launcher_update import installed_package
+    root = installed_package()
+    try:
+        return recover(root) if root else None
+    except (OSError, ValueError, KeyError):
+        # Another window is updating, or the previous program is still closing: retry next time.
+        traceback.print_exc(file=stream)
+        return None
+
+
 def main():
     logs = application_data_root() / 'logs'
     logs.mkdir(parents=True, exist_ok=True)
@@ -79,7 +92,10 @@ def main():
         try:
             if len(sys.argv) == 3 and sys.argv[1] == '--packaging-check':
                 return packaging_check(sys.argv[2])
-            from port.launcher.knack2.ui.app import main as launch
+            from port.launcher.knack2.ui.app import main as launch, restart_launcher
+            if finish_update(stream) == 'restored':
+                restart_launcher()
+                return 0
             return launch()
         except Exception:
             traceback.print_exc(file=stream)

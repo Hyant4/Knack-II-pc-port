@@ -23,6 +23,7 @@ from ..identity import runtime_path
 from ..storage import application_data_root, profile_user
 from ..paths import external_process_environment, project_root
 from .backend import Backend, DEFAULTS, MAX_LINE
+from .launcher_update import LauncherUpdateController
 from .update import UpdateController
 
 ROOT = project_root()
@@ -91,6 +92,7 @@ class RealBackend(Backend):
         self._runner = None
         self._dump_guard = None
         self._updates = UpdateController(self)
+        self._launcher_update = LauncherUpdateController(self)
         self._request_auto_play = bool(auto_play)
         self._auto_play_record = None
         self.changed.connect(self.sessionChanged.emit)
@@ -195,6 +197,7 @@ class RealBackend(Backend):
     def _editable(self):
         return (not self._closed and not self._validating and not self._working() and
                 not (getattr(self, '_updates', None) and self._updates.busy) and
+                not (getattr(self, '_launcher_update', None) and self._launcher_update.busy) and
                 self._state in ('IDLE', 'FINISHED', 'FAILED'))
 
     def _can_play(self):
@@ -585,9 +588,10 @@ class RealBackend(Backend):
 
     @Slot(result=bool)
     def requestClose(self):
-        if self._updates.busy:
+        if self._updates.busy or self._launcher_update.busy:
             self._closing = True
             self._updates.cancel()
+            self._launcher_update.cancel()
             return False
         if self._working() or self._state in ('STARTING', 'RUNNING', 'STOPPING'):
             self._closing = True
@@ -600,7 +604,7 @@ class RealBackend(Backend):
     def shutdown(self):
         if self._closed:
             return
-        if not self._updates.close():
+        if not self._updates.close() or not self._launcher_update.close():
             self._closing = True
             return
         # QML defers closing while an action runs. Never drop ownership of a live session.

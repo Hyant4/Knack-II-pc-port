@@ -304,3 +304,24 @@ CHINESE = {
 }
 
 CHINESE.update({'Junta barreiras de imagem equivalentes e confere formatos de vértices. Demais ajustes são preservados. Salve e reinicie o jogo para comparar.': '合并等效图像屏障并检查顶点格式。请保存并重启游戏。', 'Selecione o preset RX 580 para usar as correções específicas. Trocar de preset as desativa na próxima sessão.': '选择 RX 580 预设以应用专用修正。切换预设后下次启动时将停用修正。'})
+
+CHINESE.update({
+    'Atualizar launcher': '更新启动器',
+    'Atualizar agora': '立即更新',
+    'Ver novidades': '查看更新内容',
+    'Tamanho do download: ': '下载大小：',
+    'O launcher baixa a versão nova do GitHub, confere os arquivos e reabre sozinho. Saves, configurações e a pasta do jogo não mudam.': '启动器会从 GitHub 下载新版本、校验文件并自动重新打开。存档、设置和游戏文件夹不会改变。',
+    'Encerre o jogo antes de atualizar.': '更新前请先关闭游戏。',
+    'Atualizações do launcher': '启动器更新',
+    'Procurar atualizações ao abrir': '启动时检查更新',
+    'Procurar agora': '立即检查',
+    'Versão disponível: ': '可用版本：',
+    'A consulta ao GitHub não envia dados do jogo nem dos saves.': '查询 GitHub 时不会发送游戏或存档数据。',
+    'Procurando atualizações…': '正在检查更新…',
+    'Você já tem a versão mais recente.': '您已在使用最新版本。',
+    'Baixando atualização: {percent}%': '正在下载更新：{percent}%',
+    'Conferindo arquivos: {percent}%': '正在校验文件：{percent}%',
+    'Instalando: {percent}%': '正在安装：{percent}%',
+    'Atualização cancelada. Nada foi alterado.': '更新已取消，未做任何更改。',
+    'Atualização instalada. Reabrindo o launcher…': '更新已安装，正在重新打开启动器…',
+})
