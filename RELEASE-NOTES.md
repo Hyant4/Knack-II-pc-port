@@ -1,3 +1,53 @@
+# Knack II PC 0.20.0
+
+## Português
+
+**Novo**
+
+- O launcher tem visual novo, no estilo dos menus de console: a arte do jogo ocupa a tela, os ícones ficam no topo e as configurações foram reunidas em um só lugar. As opções de antes continuam lá, nos quatro idiomas.
+- Dá para navegar com mouse, teclado ou controle, e o menu tem sons. Para desligar os sons, use Configurações > Geral.
+- A aba Vídeo ganhou "Compilar shaders em segundo plano", desligada por padrão. Ela reduz as travadas na primeira visita a cada área, mas objetos podem sumir por um instante ([#32](https://github.com/Hyant4/Knack-II-pc-port/issues/32), [#35](https://github.com/Hyant4/Knack-II-pc-port/issues/35)).
+
+**Corrigido**
+
+- No Windows, a janela de terminal não aparece mais junto com o launcher.
+- "Encerrar sessão" fecha o jogo na hora, sem esperar 5 segundos. Ele não salva o progresso: salve no jogo antes.
+- Ao trocar o idioma do launcher, alguns ajustes mostravam o valor errado. O valor salvo não era afetado.
+
+**Para atualizar no Windows:** quem está na 0.19.0 pode atualizar pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves e configurações são mantidos.
+
+**O que foi testado:** o launcher novo e o "Encerrar sessão" com o jogo aberto, em um PC com Windows. As travadas foram medidas em uma RX 6650 XT, no mesmo trecho: de 3,4 s para 0,2 a 0,3 s. A navegação ainda não foi testada com um controle físico, nem a opção de shaders em placas NVIDIA. Se algo falhar, abra uma issue e anexe o log.
+
+No Windows, o jogo em si é o mesmo da 0.19.0.
+
+**Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1. Não testamos o jogo rodando no Linux.
+
+Nenhum jogo, firmware ou save acompanha os pacotes.
+
+## English
+
+**New**
+
+- The launcher has a new look, in the style of console menus: the game art fills the screen, the icons sit at the top and the settings are now in one place. All the previous options are still there, in all four languages.
+- You can navigate with a mouse, keyboard or controller, and the menu has sounds. To turn the sounds off, use Settings > General.
+- The Video tab has a new option to compile shaders in the background, off by default. It reduces the freezes on the first visit to each area, but objects may briefly disappear ([#32](https://github.com/Hyant4/Knack-II-pc-port/issues/32), [#35](https://github.com/Hyant4/Knack-II-pc-port/issues/35)).
+
+**Fixed**
+
+- On Windows, a terminal window no longer appears with the launcher.
+- "End session" closes the game right away instead of waiting 5 seconds. It does not save your progress: save in the game first.
+- When changing the launcher language, some settings showed the wrong value. The saved value was not affected.
+
+**To update on Windows:** from 0.19.0, you can update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves and settings are kept.
+
+**What was tested:** the new launcher and "End session" with the game open, on one Windows PC. The freezes were measured on an RX 6650 XT, in the same section: from 3.4 s to 0.2 to 0.3 s. Navigation has not been tested with a physical controller yet, nor the shader option on NVIDIA cards. If something fails, open an issue and attach the log.
+
+On Windows, the game itself is the same as in 0.19.0.
+
+**Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. The package does not include the FSR 4 models; use FSR 3.1. We have not tested the game running on Linux.
+
+No game, firmware or save data is included.
+
 # Knack II PC 0.19.0
 
 ## Português
