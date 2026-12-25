@@ -161,6 +161,11 @@ def main(argv=None):
         QTimer.singleShot(0, backend.autoValidateSavedDump)
         QTimer.singleShot(0, backend.loadGpuDevices)
         QTimer.singleShot(0, backend.launcherUpdate.checkAtStartup)
+        if not args.offscreen:
+            from .gamepad import GamepadNavigation
+            from .sounds import MenuSounds
+            app.aboutToQuit.connect(GamepadNavigation(window, backend).close)
+            app.aboutToQuit.connect(MenuSounds(window, backend).close)
         backend.launcherUpdate.restartReady.connect(window.close)
     capture_failed = []
 

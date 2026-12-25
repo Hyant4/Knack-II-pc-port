@@ -7,21 +7,21 @@ Rectangle {
     required property var logModel
     required property string title
     property string emptyText: qsTr("Inicie uma simulação para acompanhar os eventos.")
-    color: "#202227"
-    radius: 8
-    border.color: "#424650"
+    color: "#40000000"
+    radius: 14
+    border.color: "#26ffffff"
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
         spacing: 12
         RowLayout {
             Layout.fillWidth: true
-            KnackIcon { symbol: panel.title === qsTr("Supervisor") ? "monitor" : "gamepad"; Layout.preferredWidth: 21; Layout.preferredHeight: 21; ink: "#d6bb84" }
+            KnackIcon { symbol: panel.title === qsTr("Supervisor") ? "monitor" : "gamepad"; Layout.preferredWidth: 21; Layout.preferredHeight: 21; ink: "white" }
             Label { text: panel.title; font.pixelSize: 17; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true }
-            Label { text: view.count + " / 500"; color: "#abb6c9"; font.pixelSize: 12 }
+            Label { text: view.count + " / 500"; color: "#b8ffffff"; font.pixelSize: 12 }
         }
-        Rectangle { Layout.fillWidth: true; height: 1; color: "#424650" }
+        Rectangle { Layout.fillWidth: true; height: 1; color: "#26ffffff" }
         ListView {
             id: view
             objectName: panel.title === qsTr("Supervisor") ? "supervisorView" : "guestView"
@@ -41,7 +41,7 @@ Rectangle {
                 text: line
                 textFormat: Text.PlainText
                 wrapMode: Text.WrapAnywhere
-                color: isError ? "#e3aba6" : "#d0dae9"
+                color: isError ? "#ffb4ab" : "#e6ffffff"
                 font.family: "Consolas"
                 font.pixelSize: 12
                 lineHeight: 1.25
@@ -53,13 +53,13 @@ Rectangle {
                 wrapMode: Text.WordWrap
                 visible: view.count === 0
                 text: panel.emptyText
-                color: "#abb6c9"
+                color: "#b8ffffff"
                 KnackIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.top; anchors.bottomMargin: 16
                     width: 36; height: 36
                     symbol: panel.title === qsTr("Supervisor") ? "logs" : "relic"
-                    ink: "#7d899c"
+                    ink: "#b8ffffff"
                 }
             }
         }

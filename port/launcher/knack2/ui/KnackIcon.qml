@@ -32,6 +32,10 @@ Canvas {
             c.bezierCurveTo(4,10,4,14,12,21);
             c.bezierCurveTo(20,14,20,10,12,3); c.stroke();
             break;
+        case "more":
+            for (const x of [6, 12, 18]) { c.beginPath(); c.arc(x,12,1.9,0,Math.PI*2); c.fill(); }
+            break;
+        case "back": path([[15,4],[7,12],[15,20]],false,false); break;
         case "home":
             path([[3,11],[12,3],[21,11]], false, false);
             path([[5,10],[5,21],[10,21],[10,15],[14,15],[14,21],[19,21],[19,10]], false, false);

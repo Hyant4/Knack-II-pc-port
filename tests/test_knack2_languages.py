@@ -89,7 +89,7 @@ class LanguageTests(unittest.TestCase):
         import re
         from port.launcher.knack2.ui.i18n import MESSAGES, translate
         used = set()
-        for name in ['Main.qml', 'ControllerGuide.qml', 'LogPanel.qml', 'OptionSwitch.qml']:
+        for name in ['Main.qml', 'HomePage.qml', 'SettingsPage.qml', 'ControllerGuide.qml', 'LogPanel.qml']:
             text = (ROOT / 'port/launcher/knack2/ui' / name).read_text(encoding='utf-8')
             for match in re.finditer(r'qsTr\(("(?:[^"\\]|\\.)*")\)', text):
                 used.add(json.loads(match.group(1)))

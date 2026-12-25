@@ -417,6 +417,7 @@ class F3BTests(unittest.TestCase):
         self.assertTrue(section.property('visible'))
         # Exercise the QML activation path, including keyboard selection.
         control.forceActiveFocus()
+        QTest.keyClick(self.window, Qt.Key_Return)
         QTest.keyClick(self.window, Qt.Key_Home)
         QTest.keyClick(self.window, Qt.Key_Down)
         QTest.keyClick(self.window, Qt.Key_Down)

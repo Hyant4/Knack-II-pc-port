@@ -9,6 +9,13 @@ from .i18n_errors import translate_error
 
 # Source Portuguese, followed by English, Latin American Spanish and French.
 MESSAGES = {
+    'Sons do menu': ['Menu sounds', 'Sonidos del menú', 'Sons du menu'],
+    'Toca efeitos sonoros ao navegar pelo launcher. Não muda o som do jogo.': ['Plays sound effects while you browse the launcher. Does not change the game’s sound.', 'Reproduce efectos de sonido al navegar por el launcher. No cambia el sonido del juego.', 'Joue des effets sonores dans le launcher. Ne modifie pas le son du jeu.'],
+    'Novidades': ['What’s new', 'Novedades', 'Nouveautés'],
+    'Abre a página de versões no navegador.': ['Opens the releases page in the browser.', 'Abre la página de versiones en el navegador.', 'Ouvre la page des versions dans le navigateur.'],
+    'Mais opções': ['More options', 'Más opciones', 'Plus d’options'],
+    'Escolher': ['Select', 'Elegir', 'Choisir'],
+    'Voltar': ['Back', 'Volver', 'Retour'],
     'Compatibilidade não verificada': ['Compatibility unverified', 'Compatibilidad sin verificar', 'Compatibilité non vérifiée'],
     'Confirmar': ['Confirm', 'Confirmar', 'Confirmer'],
     'Cancelar': ['Cancel', 'Cancelar', 'Annuler'],

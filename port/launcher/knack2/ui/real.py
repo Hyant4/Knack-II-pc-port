@@ -109,6 +109,7 @@ class RealBackend(Backend):
         ui_language = initial_ui_language or saved.get('ui_language')
         if ui_language in UI_LANGUAGES:
             self._ui_language = ui_language
+        self._menu_sounds = saved.get('menu_sounds') is not False
         # Restore only an explicitly saved launcher preference, never a guest user ID.
         players = saved.get('players')
         if type(players) is int and players in (1, 2):
@@ -212,11 +213,20 @@ class RealBackend(Backend):
         if self._closed or code not in UI_LANGUAGES:
             return
         super().setUiLanguage(code)
+        self._remember('ui_language', self._ui_language)
+
+    @Slot(bool)
+    def setMenuSounds(self, enabled):
+        if not self._closed:
+            super().setMenuSounds(enabled)
+            self._remember('menu_sounds', enabled)
+
+    def _remember(self, key, value):
         try:
             self._check_data_root()
             path = self._data_path('launcher_settings.json')
             saved = config.load_launcher_settings(path)
-            saved['ui_language'] = self._ui_language
+            saved[key] = value
             config.save_launcher_settings(saved, path=path)
         except (OSError, ValueError) as error:
             self._notice(str(error), True)

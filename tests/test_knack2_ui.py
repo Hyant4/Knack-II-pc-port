@@ -45,9 +45,10 @@ class DependencyTests(unittest.TestCase):
         self.assertNotIn('Traceback', result.stderr)
 
     def test_no_real_execution_cli(self):
-        result = subprocess.run([sys.executable, '-m', 'port.launcher.knack2', '--real',
-                                 '--offscreen', '--quit-after-ms', '100'],
-                                cwd=ROOT, capture_output=True, timeout=10)
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, '-m', 'port.launcher.knack2', '--real',
+                                     '--offscreen', '--quit-after-ms', '100', '--data-dir', directory],
+                                    cwd=ROOT, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0 if HAS_QT else 2)
 
 
@@ -151,6 +152,15 @@ class QtUiTests(unittest.TestCase):
         QTest.mouseClick(self.window, Qt.LeftButton, Qt.NoModifier, point)
         self.pump(20)
 
+    def open_page(self, page):
+        """Leave settings through the back button, then open another tile."""
+        if self.window.property('page'):
+            self.click('backButton')
+            self.assertEqual(self.window.property('page'), 0)
+            self.pump(200)
+        if page:
+            self.click(f'navPage{page}')
+
     def test_qml_load_and_real_button_states(self):
         self.assertTrue(self.window.isVisible())
         self.assertEqual(self.window.title(), 'Knack II PC — Demonstração')
@@ -171,14 +181,20 @@ class QtUiTests(unittest.TestCase):
                 ('uiLanguageRU', 'ru-RU', 'Knack II PC — Демонстрация', 'Настройки'),
                 ('uiLanguage简中', 'zh-CN', 'Knack II PC 版 — 演示', '设置'),
                 ('uiLanguagePT', 'pt-BR', 'Knack II PC — Demonstração', 'Configurações')):
+            self.click('uiLanguageButton')
+            self.pump(150)
             self.click(button)
             self.assertEqual(self.backend.uiLanguage, locale)
             self.assertEqual(self.backend._language, 'pt-BR')
             self.assertEqual(self.window.title(), title)
             self.assertEqual(self.item('navPage1').property('text'), settings)
+            self.pump(150)
+            self.click('uiLanguageButton')
+            self.pump(150)
             self.assertTrue(self.item(button).property('checked'))
             self.click(button)
-            self.assertTrue(self.item(button).property('checked'))
+            self.assertEqual(self.backend.uiLanguage, locale)
+            self.pump(150)
         self.backend.setUiLanguage('ru-RU')
         self.backend.setLanguage('fr-FR')
         self.assertEqual(self.backend.uiLanguage, 'ru-RU')
@@ -330,7 +346,8 @@ class QtUiTests(unittest.TestCase):
                 written = config.load_knack2_ini(self.backend.workspace / 'knack2.ini')
                 self.assertEqual(written['rcas_strength'], str(expected))
                 for page in (0, 2, 1):
-                    self.click(f'navPage{page}')
+                    self.open_page(page)
+                    self.window.setProperty('settingsTab', 1)
                     self.assertEqual(self.window.property('page'), page)
                     self.assertFalse(self.backend.notificationError)
                     self.assertNotIn('Valor inteiro inválido', self.backend.notification)
@@ -362,7 +379,7 @@ class QtUiTests(unittest.TestCase):
         self.assertFalse(self.backend.notificationError)
         self.assertIn('Configurações salvas', self.backend.notification)
         for page in (1, 0, 2, 1):
-            self.click(f'navPage{page}')
+            self.open_page(page)
             self.assertNotIn('Valor inteiro inválido', self.item('notificationText').property('text'))
             self.assertFalse(self.backend.notificationError)
         # Error history stays available only in the explicit diagnostics dialog.
@@ -370,7 +387,7 @@ class QtUiTests(unittest.TestCase):
         self.click('dismissNotification')
         self.assertFalse(self.item('notificationBanner').property('visible'))
         for page in (0, 2, 1):
-            self.click(f'navPage{page}')
+            self.open_page(page)
             self.assertFalse(self.item('notificationBanner').property('visible'))
 
     def test_installation_version_and_hash_validation_ignore_folder_names(self):

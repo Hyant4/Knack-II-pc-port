@@ -38,6 +38,7 @@ rather than touching GUI widgets directly.
 
 from __future__ import annotations
 
+import ctypes
 from dataclasses import dataclass, field
 import enum
 import os
@@ -61,6 +62,31 @@ except ImportError:
     if str(_LAUNCHER_DIR) not in sys.path:
         sys.path.insert(0, str(_LAUNCHER_DIR))
     from logtail import LogTail  # type: ignore[no-redef]
+
+
+def has_console() -> bool:
+    """Whether this Windows process has a console, visible or not. The packaged launcher has none."""
+    return bool(ctypes.windll.kernel32.GetConsoleCP())
+
+
+def send_break(pid: int) -> None:
+    """Ask a process group to stop. Windows delivers CTRL_BREAK only through a shared console."""
+    if has_console():
+        os.kill(pid, signal.CTRL_BREAK_EVENT)
+        return
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel.GetStdHandle.argtypes, kernel.GetStdHandle.restype = [ctypes.c_uint32], ctypes.c_void_p
+    kernel.SetStdHandle.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+    # Attaching replaces the standard handles, and detaching leaves them invalid for later children.
+    handles = {number: kernel.GetStdHandle(number) for number in (0xFFFFFFF6, 0xFFFFFFF5, 0xFFFFFFF4)}
+    if not kernel.AttachConsole(pid):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        os.kill(pid, signal.CTRL_BREAK_EVENT)
+    finally:
+        kernel.FreeConsole()
+        for number, handle in handles.items():
+            kernel.SetStdHandle(number, handle)
 
 
 class RunnerState(enum.Enum):
@@ -390,6 +416,8 @@ class KnackRunner:
         if os.name == 'nt':
             # Create a new process group so cooperative CTRL_BREAK signals can be targeted
             creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
+            if not has_console():
+                creationflags |= subprocess.CREATE_NO_WINDOW
 
         try:
             proc = subprocess.Popen(
@@ -801,7 +829,7 @@ class KnackRunner:
                     if os.name == 'nt':
                         # Sending CTRL_BREAK_EVENT to the process group allows run.py's
                         # BaseException handler to run, clean up child probe, and write session.json
-                        os.kill(process.pid, signal.CTRL_BREAK_EVENT)
+                        send_break(process.pid)
                     else:
                         process.send_signal(signal.SIGINT)
                 except OSError:

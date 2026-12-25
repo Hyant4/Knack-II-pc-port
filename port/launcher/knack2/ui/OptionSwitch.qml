@@ -1,35 +1,38 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 
 Switch {
     id: control
-    implicitWidth: 122
-    implicitHeight: 40
-    spacing: 10
+    property string hint: ""
+    implicitHeight: Math.max(56, contentItem.implicitHeight + 22)
+    leftPadding: 22; rightPadding: 22
+    font.pixelSize: 17
+    opacity: enabled ? 1 : 0.4
+    Accessible.name: text
+    Accessible.description: hint
+    onToggled: Window.window.sound("select")
     indicator: Rectangle {
-        x: 0
+        x: control.width - width - 22
         y: (control.height - height) / 2
-        width: 46
-        height: 25
-        radius: 13
-        color: control.checked ? "#d6bb84" : "#3d424e"
-        border.color: control.activeFocus ? "#d6bb84" : control.checked ? "#d6bb84" : "#858e9f"
-        border.width: control.activeFocus ? 2 : 1
-        opacity: control.enabled ? 1 : 0.45
+        width: 52; height: 29; radius: 15
+        color: control.checked ? "white" : "transparent"
+        border.width: 2; border.color: "white"
         Rectangle {
-            x: control.checked ? 24 : 4
-            y: 4
-            width: 17
-            height: 17
-            radius: 9
-            color: control.checked ? "#262013" : "#d7dfed"
+            x: control.checked ? 28 : 5
+            y: 5
+            width: 19; height: 19; radius: 10
+            color: control.checked ? "#0b0e17" : "white"
+            Behavior on x { NumberAnimation { duration: 90 } }
         }
     }
     contentItem: Text {
-        leftPadding: 56
-        text: control.checked ? qsTr("Ligado") : qsTr("Desligado")
-        color: control.enabled ? "#d7dfed" : "#939dab"
+        rightPadding: 72
+        text: control.text
+        color: "white"
         font: control.font
+        wrapMode: Text.WordWrap
         verticalAlignment: Text.AlignVCenter
     }
+    background: RowSurface { control: control }
 }

@@ -85,6 +85,7 @@ class Backend(QObject):
     settingsChanged = Signal()
     gpuDevicesChanged = Signal()
     uiLanguageChanged = Signal()
+    menuSoundsChanged = Signal()
     _stateArrived = Signal(object, str, str)
 
     def __init__(self, *, runner_factory=SimulatedRunner,
@@ -93,6 +94,7 @@ class Backend(QObject):
         self._closed = False
         self._language = 'pt-BR'
         self._ui_language = None
+        self._menu_sounds = True
         self._state = 'IDLE'
         self._stop_requested = False
         self._session = ''
@@ -133,6 +135,7 @@ class Backend(QObject):
 
     state = Property(str, lambda self: self._state, notify=changed)
     uiLanguage = Property(str, lambda self: self._ui_language or self._language, notify=uiLanguageChanged)
+    menuSounds = Property(bool, lambda self: self._menu_sounds, notify=menuSoundsChanged)
     languageOptions = Property('QVariantList', lambda self: [dict(entry) for entry in LANGUAGES
                                if entry['code'] in self._language_codes()], notify=changed)
     languageIndex = Property(int, lambda self: next((i for i, entry in enumerate(self.languageOptions)
@@ -192,6 +195,12 @@ class Backend(QObject):
         self._ui_language = code
         self.uiLanguageChanged.emit()
         self.changed.emit()
+
+    @Slot(bool)
+    def setMenuSounds(self, enabled):
+        if not self._closed:
+            self._menu_sounds = enabled
+            self.menuSoundsChanged.emit()
 
     def _language_codes(self):
         return tuple(BY_CODE)

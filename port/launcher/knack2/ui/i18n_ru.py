@@ -2,6 +2,13 @@
 """Russian launcher catalog; runtime and external errors remain verbatim."""
 
 RUSSIAN = {
+    'Sons do menu': 'Звуки меню',
+    'Toca efeitos sonoros ao navegar pelo launcher. Não muda o som do jogo.': 'Воспроизводит звуки при навигации по лаунчеру. Звук игры не меняется.',
+    'Novidades': 'Что нового',
+    'Abre a página de versões no navegador.': 'Открывает страницу версий в браузере.',
+    'Mais opções': 'Другие действия',
+    'Escolher': 'Выбрать',
+    'Voltar': 'Назад',
     'Compatibilidade não verificada': 'Совместимость не проверена',
     'Confirmar': 'Подтвердить',
     'Cancelar': 'Отмена',
