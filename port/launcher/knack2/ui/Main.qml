@@ -352,7 +352,7 @@ ApplicationWindow {
                                         model: backend.languageOptions
                                         textRole: "label"
                                         valueRole: "code"
-                                        currentIndex: backend.languageIndex
+                                        selectedIndex: backend.languageIndex
                                         Accessible.name: qsTr("Idioma do jogo")
                                         enabled: backend.editable && count > 0
                                         onActivated: backend.setLanguage(currentValue)
@@ -378,7 +378,7 @@ ApplicationWindow {
                                         objectName: "playerCount"
                                         Layout.preferredWidth: 235
                                         model: [qsTr("Um jogador (padrão)"), qsTr("Dois jogadores")]
-                                        currentIndex: backend.isDemo ? 0 : backend.players - 1
+                                        selectedIndex: backend.isDemo ? 0 : backend.players - 1
                                         enabled: !backend.isDemo && backend.editable
                                         Accessible.name: qsTr("Jogadores locais")
                                         onActivated: backend.setPlayers(currentIndex + 1)
@@ -486,13 +486,7 @@ ApplicationWindow {
                                             model: [qsTr("Desligado"), qsTr("1 — Cache novo por sessão"),
                                                     qsTr("2 — Cache novo + compilação síncrona"), qsTr("3 — Capturar um quadro (F11)"),
                                                     qsTr("4 — Captura + readback linear (F11)")]
-                                            currentIndex: ["off", "cache", "cache_sync", "capture", "capture_linear"].indexOf(backend.gtx1060Diagnostic)
-                                            // Retranslation replaces the list; ComboBox resets its index.
-                                            onModelChanged: Qt.callLater(function() {
-                                                gtx1060Diagnostic.currentIndex = Qt.binding(function() {
-                                                    return ["off", "cache", "cache_sync", "capture", "capture_linear"].indexOf(backend.gtx1060Diagnostic);
-                                                });
-                                            })
+                                            selectedIndex: ["off", "cache", "cache_sync", "capture", "capture_linear"].indexOf(backend.gtx1060Diagnostic)
                                             enabled: backend.editable
                                             Accessible.name: qsTr("Diagnóstico opcional GTX 1060")
                                             onActivated: backend.setGtx1060Diagnostic(["off", "cache", "cache_sync", "capture", "capture_linear"][currentIndex])
@@ -535,12 +529,7 @@ ApplicationWindow {
                                         readonly property var choices: listed.includes(saved) ? listed : listed.concat(saved)
                                         Layout.preferredWidth: 380
                                         model: [qsTr("Automática")].concat(backend.gpuDevices.map(gpu => gpu.name), listed.includes(saved) ? [] : ["GPU " + saved])
-                                        currentIndex: choices.indexOf(saved)
-                                        onModelChanged: Qt.callLater(function() {
-                                            gpuDeviceControl.currentIndex = Qt.binding(function() {
-                                                return gpuDeviceControl.choices.indexOf(gpuDeviceControl.saved);
-                                            });
-                                        })
+                                        selectedIndex: choices.indexOf(saved)
                                         Accessible.name: qsTr("Placa de vídeo")
                                         onActivated: backend.setSetting("gpu_device", choices[currentIndex])
                                     }
@@ -552,7 +541,7 @@ ApplicationWindow {
                                         objectName: "displayMode"
                                         Layout.preferredWidth: 210
                                         model: [qsTr("Janela"), qsTr("Sem bordas"), qsTr("Tela cheia")]
-                                        currentIndex: ["windowed", "borderless", "fullscreen"].indexOf(backend.settings.display_mode)
+                                        selectedIndex: ["windowed", "borderless", "fullscreen"].indexOf(backend.settings.display_mode)
                                         Accessible.name: qsTr("Modo de janela")
                                         onActivated: backend.setSetting("display_mode", ["windowed", "borderless", "fullscreen"][currentIndex])
                                     }
@@ -564,7 +553,7 @@ ApplicationWindow {
                                         Layout.preferredWidth: 280
                                         model: [qsTr("Automática (ajustar à tela)"), "1280 × 720 (720p)", "1600 × 900 (900p)", "1920 × 1080 (1080p)", "2560 × 1440 (1440p)", "3840 × 2160 (4K)", "2560 × 1080", "3440 × 1440", "3840 × 1600", "5120 × 1440", "5120 × 2160", "7680 × 2160"]
                                         enabled: backend.settings.display_mode === "windowed"
-                                        currentIndex: backend.windowResolutions.indexOf(backend.settings.window_resolution)
+                                        selectedIndex: backend.windowResolutions.indexOf(backend.settings.window_resolution)
                                         Accessible.name: qsTr("Resolução da janela")
                                         onActivated: backend.setSetting("window_resolution", backend.windowResolutions[currentIndex])
                                     }
@@ -580,7 +569,7 @@ ApplicationWindow {
                                         objectName: "fpsLimit"
                                         Layout.preferredWidth: 210
                                         model: [qsTr("Sem limite"), "30 FPS", "60 FPS", "120 FPS", "240 FPS"]
-                                        currentIndex: ["0", "30", "60", "120", "240"].indexOf(backend.settings.fps_limit)
+                                        selectedIndex: ["0", "30", "60", "120", "240"].indexOf(backend.settings.fps_limit)
                                         Accessible.name: qsTr("Limite de FPS")
                                         onActivated: backend.setSetting("fps_limit", [0, 30, 60, 120, 240][currentIndex])
                                     }
@@ -595,7 +584,7 @@ ApplicationWindow {
                                         objectName: "aspectRatio"
                                         Layout.preferredWidth: 210
                                         model: [qsTr("Automática (monitor)"), "16:9", "21:9", "32:9"]
-                                        currentIndex: ["auto", "16:9", "21:9", "32:9"].indexOf(backend.settings.aspect_ratio)
+                                        selectedIndex: ["auto", "16:9", "21:9", "32:9"].indexOf(backend.settings.aspect_ratio)
                                         enabled: backend.editable
                                         Accessible.name: qsTr("Proporção e campo de visão")
                                         onActivated: backend.setSetting("aspect_ratio", ["auto", "16:9", "21:9", "32:9"][currentIndex])
@@ -627,7 +616,7 @@ ApplicationWindow {
                                         enabled: backend.settings.antialiasing !== "off"
                                         Layout.preferredWidth: 280
                                         model: [qsTr("Desligado"), "FSR 3.1", "FSR 4"]
-                                        currentIndex: ["off", "fsr3", "fsr4"].indexOf(backend.settings.upscaler)
+                                        selectedIndex: ["off", "fsr3", "fsr4"].indexOf(backend.settings.upscaler)
                                         Accessible.name: qsTr("FSR temporal")
                                         onActivated: backend.setSetting("upscaler", ["off", "fsr3", "fsr4"][currentIndex])
                                     }
@@ -638,7 +627,7 @@ ApplicationWindow {
                                         objectName: "internalResolution"
                                         Layout.preferredWidth: 280
                                         model: [qsTr("Automática (FSR / 1080p)"), "1280 × 720 (720p)", "1600 × 900 (900p)", "1920 × 1080 (1080p)", "2560 × 1440 (1440p)", "3840 × 2160 (2160p)"]
-                                        currentIndex: backend.internalResolutions.indexOf(backend.settings.internal_resolution)
+                                        selectedIndex: backend.internalResolutions.indexOf(backend.settings.internal_resolution)
                                         Accessible.name: qsTr("Resolução interna (próxima sessão)")
                                         onActivated: backend.setSetting("internal_resolution", backend.internalResolutions[currentIndex])
                                     }
@@ -661,13 +650,7 @@ ApplicationWindow {
                                                 ? (backend.settings.antialiasing === "off" ? 1 : 0)
                                                 : Number(backend.settings.preset)
                                         }
-                                        currentIndex: configuredIndex()
-                                        // ComboBox resets its index when the translated model changes.
-                                        onModelChanged: Qt.callLater(function() {
-                                            temporalPresetControl.currentIndex = Qt.binding(function() {
-                                                return temporalPresetControl.configuredIndex()
-                                            })
-                                        })
+                                        selectedIndex: configuredIndex()
                                         Accessible.name: backend.settings.upscaler === "off" ? qsTr("Suavização (próxima sessão)") : qsTr("Qualidade do FSR temporal")
                                         onActivated: {
                                             if (backend.settings.upscaler === "off")
@@ -690,7 +673,7 @@ ApplicationWindow {
                                         objectName: "gpuReadbacks"
                                         Layout.preferredWidth: 280
                                         model: [qsTr("Rápido (sem partículas da GPU)"), qsTr("Intermediário"), qsTr("Preciso (recomendado)")]
-                                        currentIndex: Number(backend.settings.gpu_readbacks)
+                                        selectedIndex: Number(backend.settings.gpu_readbacks)
                                         Accessible.name: qsTr("Precisão da GPU")
                                         onActivated: backend.setSetting("gpu_readbacks", ["0", "1", "2"][currentIndex])
                                     }
@@ -708,6 +691,17 @@ ApplicationWindow {
                                     }
                                 }
                                 Hint { text: qsTr("Antecipa a leitura dos resultados da GPU. Disponível no modo Preciso; aplica na próxima sessão."); font.pixelSize: 12 }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    SettingLabel { text: qsTr("Compilar shaders em segundo plano") }
+                                    OptionSwitch {
+                                        objectName: "asyncShaders"
+                                        checked: backend.settings.async_shaders === "1"
+                                        Accessible.name: qsTr("Compilar shaders em segundo plano")
+                                        onToggled: backend.setSetting("async_shaders", checked)
+                                    }
+                                }
+                                Hint { text: qsTr("Reduz travadas na primeira vez em cada área. Objetos podem sumir por um instante. Aplica na próxima sessão."); font.pixelSize: 12 }
                             }
                         }
                             Section {
@@ -734,7 +728,7 @@ ApplicationWindow {
                                             objectName: "gpuDiagnosticPipelineBinaries"
                                             Layout.preferredWidth: 210
                                             model: [qsTr("Padrão"), qsTr("Desligado"), qsTr("Ligado")]
-                                            currentIndex: ["auto", "0", "1"].indexOf(backend.settings.pipeline_binaries)
+                                            selectedIndex: ["auto", "0", "1"].indexOf(backend.settings.pipeline_binaries)
                                             enabled: backend.editable
                                             Accessible.name: qsTr("Cache binário de pipelines")
                                             onActivated: backend.setSetting("pipeline_binaries", ["auto", "0", "1"][currentIndex])
@@ -748,7 +742,7 @@ ApplicationWindow {
                                             objectName: "gpuDiagnosticBp06"
                                             Layout.preferredWidth: 210
                                             model: [qsTr("Padrão"), qsTr("Desligado"), qsTr("Ligado")]
-                                            currentIndex: ["auto", "0", "1"].indexOf(backend.settings.bp06)
+                                            selectedIndex: ["auto", "0", "1"].indexOf(backend.settings.bp06)
                                             enabled: backend.editable
                                             Accessible.name: qsTr("Reconvergência de shaders (BP06)")
                                             onActivated: backend.setSetting("bp06", ["auto", "0", "1"][currentIndex])
@@ -762,7 +756,7 @@ ApplicationWindow {
                                             objectName: "gpuDiagnosticComputeAsync"
                                             Layout.preferredWidth: 210
                                             model: [qsTr("Padrão"), qsTr("Desligado"), qsTr("Ligado")]
-                                            currentIndex: ["auto", "0", "1"].indexOf(backend.settings.compute_async_build)
+                                            selectedIndex: ["auto", "0", "1"].indexOf(backend.settings.compute_async_build)
                                             enabled: backend.editable
                                             Accessible.name: qsTr("Compilação compute em segundo plano")
                                             onActivated: backend.setSetting("compute_async_build", ["auto", "0", "1"][currentIndex])
@@ -777,13 +771,7 @@ ApplicationWindow {
                                             objectName: "gpuDiagnosticBarrierMerge"
                                             Layout.preferredWidth: 210
                                             model: [qsTr("Padrão"), qsTr("Desligado"), qsTr("Ligado")]
-                                            currentIndex: ["auto", "0", "1"].indexOf(backend.settings.barrier_merge)
-                                            // A translated model resets ComboBox's index. Restore its binding after reset.
-                                            onModelChanged: Qt.callLater(function() {
-                                                barrierMergeOption.currentIndex = Qt.binding(function() {
-                                                    return ["auto", "0", "1"].indexOf(backend.settings.barrier_merge)
-                                                })
-                                            })
+                                            selectedIndex: ["auto", "0", "1"].indexOf(backend.settings.barrier_merge)
                                             enabled: backend.editable && backend.gpuPresetId === "rx580_barriers"
                                             Accessible.name: qsTr("Junção de barreiras de imagem")
                                             onActivated: backend.setSetting("barrier_merge", ["auto", "0", "1"][currentIndex])
@@ -798,12 +786,7 @@ ApplicationWindow {
                                             objectName: "gpuDiagnosticBarrierTrace"
                                             Layout.preferredWidth: 210
                                             model: [qsTr("Padrão"), qsTr("Desligado"), qsTr("Ligado")]
-                                            currentIndex: ["auto", "0", "1"].indexOf(backend.settings.barrier_trace)
-                                            onModelChanged: Qt.callLater(function() {
-                                                barrierTraceOption.currentIndex = Qt.binding(function() {
-                                                    return ["auto", "0", "1"].indexOf(backend.settings.barrier_trace)
-                                                })
-                                            })
+                                            selectedIndex: ["auto", "0", "1"].indexOf(backend.settings.barrier_trace)
                                             enabled: backend.editable && backend.gpuPresetId === "rx580_barriers"
                                             Accessible.name: qsTr("Diagnóstico de barreiras de imagem")
                                             onActivated: backend.setSetting("barrier_trace", ["auto", "0", "1"][currentIndex])

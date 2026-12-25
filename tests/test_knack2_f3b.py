@@ -228,6 +228,58 @@ class F3BTests(unittest.TestCase):
         self.finish()
         self.assertTrue(session.closed)
 
+    def test_background_shaders_switch_reaches_saved_and_session_settings(self):
+        self.window.setProperty('page', 1)
+        self.pump()
+        switch = self.window.findChild(QObject, 'asyncShaders')
+        self.assertIsNotNone(switch)
+        self.assertFalse(switch.property('checked'))
+        switch.setProperty('checked', True)
+        self.assertTrue(QMetaObject.invokeMethod(switch, 'toggled'))
+        self.pump()
+        self.backend.saveSettings()
+        restored = RealBackend(data_dir=self.backend.workspace)
+        try:
+            self.assertEqual(restored.settings['async_shaders'], '1')
+        finally:
+            restored.shutdown()
+        self.validate()
+        session = self.launch()
+        self.assertEqual(config.load_knack2_ini(session.contract.config_file)['async_shaders'], '1')
+        self.finish()
+
+    def test_selectors_keep_their_value_when_the_launcher_language_changes(self):
+        self.window.setProperty('page', 1)
+        self.backend.setPlayers(2)
+        for key, value in {'display_mode': 'fullscreen', 'window_resolution': '1920x1080', 'fps_limit': '60',
+                           'aspect_ratio': '21:9', 'internal_resolution': '2560x1440', 'pipeline_binaries': '1',
+                           'bp06': '0', 'compute_async_build': '1'}.items():
+            self.backend.setSetting(key, value)
+        self.pump()
+        names = ('playerCount', 'displayMode', 'windowResolution', 'fpsLimit', 'aspectRatio', 'internalResolution',
+                 'gpuReadbacks', 'gpuDiagnosticPipelineBinaries', 'gpuDiagnosticBp06', 'gpuDiagnosticComputeAsync',
+                 'guideAllCommands')
+        controls = {name: self.window.findChild(QObject, name) for name in names}
+        self.assertNotIn(None, controls.values())
+        expected = {name: control.property('currentIndex') for name, control in controls.items()}
+        self.assertTrue(all(index > 0 for index in expected.values()), expected)
+        for locale in ('en-US', 'ru-RU', 'zh-CN', 'pt-BR'):
+            self.backend.setUiLanguage(locale)
+            self.pump()
+            self.assertEqual({name: control.property('currentIndex') for name, control in controls.items()}, expected)
+
+    def test_selector_returns_to_the_saved_value_when_a_choice_is_refused(self):
+        self.window.setProperty('page', 1)
+        self.pump()
+        control = self.window.findChild(QObject, 'fpsLimit')
+        saved = control.property('currentIndex')
+        with patch.object(config, 'validate_graphics_settings', side_effect=ValueError('recusado')):
+            control.setProperty('currentIndex', 3)
+            QMetaObject.invokeMethod(control, 'activated', Q_ARG(int, 3))
+            self.pump()
+        self.assertEqual(self.backend.settings['fps_limit'], ['0', '30', '60', '120', '240'][saved])
+        self.assertEqual(control.property('currentIndex'), saved)
+
     def test_gpu_precision_ui_persistence_and_child_environment(self):
         self.window.setProperty('page', 1)
         self.pump()

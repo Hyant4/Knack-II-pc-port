@@ -255,6 +255,11 @@ MESSAGES = {
     'Intermediário': ['Intermediate', 'Intermedio', 'Intermédiaire'],
     'Preciso (recomendado)': ['Precise (recommended)', 'Preciso (recomendado)', 'Précis (recommandé)'],
     'Preciso prioriza partículas e destroços corretos. Modos mais rápidos podem causar falhas visuais. Aplica na próxima sessão.': ['Precise prioritizes correct particles and debris. Faster modes may cause visual errors. Applies next session.', 'Preciso prioriza partículas y escombros correctos. Los modos más rápidos pueden causar errores visuales. Se aplica en la próxima sesión.', 'Précis privilégie les particules et débris corrects. Les modes rapides peuvent causer des défauts visuels. Appliqué à la prochaine session.'],
+    'Compilar shaders em segundo plano': ['Compile shaders in the background', 'Compilar shaders en segundo plano', 'Compiler les shaders en arrière-plan'],
+    'Reduz travadas na primeira vez em cada área. Objetos podem sumir por um instante. Aplica na próxima sessão.': [
+        'Reduces stutters the first time you enter each area. Objects may disappear for a moment. Applies next session.',
+        'Reduce los tirones la primera vez en cada zona. Algunos objetos pueden desaparecer un instante. Se aplica en la próxima sesión.',
+        'Réduit les saccades à la première visite de chaque zone. Des objets peuvent disparaître un instant. Appliqué à la prochaine session.'],
     'Leitura antecipada da GPU': ['Early GPU readback', 'Lectura anticipada de la GPU', 'Lecture anticipée du GPU'],
     'Antecipa a leitura dos resultados da GPU. Disponível no modo Preciso; aplica na próxima sessão.': ['Reads GPU results in advance. Available in Precise mode; applies next session.', 'Anticipa la lectura de resultados de la GPU. Disponible en modo Preciso; se aplica en la próxima sesión.', 'Anticipe la lecture des résultats du GPU. Disponible en mode Précis ; appliqué à la prochaine session.'],
     'Controle e teclado': ['Controller and keyboard', 'Control y teclado', 'Manette et clavier'],

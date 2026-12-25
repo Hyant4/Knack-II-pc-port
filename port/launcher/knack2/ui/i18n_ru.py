@@ -156,6 +156,8 @@ RUSSIAN = {
     'Intermediário': 'Средне',
     'Preciso (recomendado)': 'Точно (рекомендуется)',
     'Preciso prioriza partículas e destroços corretos. Modos mais rápidos podem causar falhas visuais. Aplica na próxima sessão.': 'Точный режим обеспечивает правильные частицы и обломки. Более быстрые режимы могут вызывать дефекты изображения. Применяется в следующем сеансе.',
+    'Compilar shaders em segundo plano': 'Компилировать шейдеры в фоне',
+    'Reduz travadas na primeira vez em cada área. Objetos podem sumir por um instante. Aplica na próxima sessão.': 'Уменьшает подтормаживания при первом посещении каждой зоны. Объекты могут на мгновение исчезать. Применяется в следующем сеансе.',
     'Leitura antecipada da GPU': 'Раннее считывание GPU',
     'Antecipa a leitura dos resultados da GPU. Disponível no modo Preciso; aplica na próxima sessão.': 'Заранее считывает результаты GPU. Доступно в точном режиме; применяется в следующем сеансе.',
     'Controle e teclado': 'Контроллер и клавиатура',
