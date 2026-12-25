@@ -298,6 +298,7 @@ static ABI int32_t playgo_dialog_term(void) { return 0; }
 #define NGS2_ATRAC9_MAX_FRAMES_PER_SUPERFRAME 8u
 #define NGS2_HEVAG_FRAME_BYTES 16u
 #define NGS2_HEVAG_FRAME_SAMPLES 28u
+#define NGS2_HEVAG_MAX_CHANNELS 2u
 #define NGS2_WAVEFORM_HEVAG UINT32_C(0x1c)
 #define NGS2_WAVEFORM_ATRAC9 UINT32_C(0x40)
 
@@ -353,9 +354,9 @@ typedef struct {
     int16_t pcm[NGS2_ATRAC9_MAX_FRAME_SAMPLES*NGS2_ATRAC9_MAX_CHANNELS];
 } Ngs2PcmGrain;
 typedef struct {
-    int32_t history[4];
-    int16_t carry[NGS2_ATRAC9_MAX_FRAME_SAMPLES];
-    uint32_t carry_samples;
+    int32_t history[4*NGS2_HEVAG_MAX_CHANNELS]; /* Four words per channel. */
+    int16_t carry[NGS2_ATRAC9_MAX_FRAME_SAMPLES*NGS2_HEVAG_MAX_CHANNELS]; /* Interleaved. */
+    uint32_t carry_samples; /* Per channel. */
     uint64_t decoded_frames,decoded_samples,tail_flushes;
     uint8_t last_flag;
     int end_requested,terminal_seen;
@@ -618,7 +619,7 @@ static int ngs2_atrac9_enabled(void) {
     if (ngs2_atrac9_setting<0) {
         ngs2_atrac9_setting=ngs2_ini_enabled("ngs2_atrac9_hle");
         if (ngs2_atrac9_setting)
-            printf("Runtime: NGS2 codec HLE-2.2C enabled (ATRAC9 + mono HEVAG/48000 Hz)\n");
+            printf("Runtime: NGS2 codec HLE-2.2C enabled (ATRAC9 + mono/stereo HEVAG/48000 Hz)\n");
     }
     return ngs2_atrac9_setting;
 }
@@ -657,7 +658,8 @@ static int ngs2_atrac9_waveform(const Ngs2Waveform *waveform) {
 }
 static int ngs2_hevag_waveform(const Ngs2Waveform *waveform) {
     return waveform->valid && waveform->format==NGS2_WAVEFORM_HEVAG &&
-           waveform->channels==1 && waveform->sample_rate==48000;
+           waveform->channels>=1 && waveform->channels<=NGS2_HEVAG_MAX_CHANNELS &&
+           waveform->sample_rate==48000;
 }
 static int ngs2_codec_waveform(const Ngs2Waveform *waveform) {
     return ngs2_atrac9_waveform(waveform) || ngs2_hevag_waveform(waveform);
@@ -1093,16 +1095,16 @@ static void ngs2_atrac9_config(uint32_t value,unsigned char config[4]) {
     config[0]=(unsigned char)(value>>24); config[1]=(unsigned char)(value>>16);
     config[2]=(unsigned char)(value>>8); config[3]=(unsigned char)value;
 }
-static void ngs2_hevag_flush_tail_locked(Ngs2System *system,Ngs2Atrac9Voice *state) {
+static void ngs2_hevag_flush_tail_locked(Ngs2System *system,Ngs2Atrac9Voice *state,uint32_t channels) {
     if (!state->hevag.end_requested || state->hevag.terminal_seen || state->active_valid ||
         state->segment_count || state->segment_reservations || state->decode_inflight) return;
     if (state->hevag.carry_samples) {
         if (state->pcm_count>=NGS2_ATRAC9_FIFO_CAPACITY) return;
         Ngs2PcmGrain *grain=&state->fifo[state->pcm_write];
         memset(grain,0,sizeof(*grain)); grain->generation=state->generation;
-        grain->frames=NGS2_ATRAC9_MAX_FRAME_SAMPLES; grain->channels=1;
+        grain->frames=NGS2_ATRAC9_MAX_FRAME_SAMPLES; grain->channels=channels;
         memcpy(grain->pcm,state->hevag.carry,
-               (size_t)state->hevag.carry_samples*sizeof(state->hevag.carry[0]));
+               (size_t)state->hevag.carry_samples*channels*sizeof(state->hevag.carry[0]));
         state->pcm_write=(state->pcm_write+1u)%NGS2_ATRAC9_FIFO_CAPACITY; ++state->pcm_count;
         ++system->hevag_grains; ++state->hevag.tail_flushes; ++system->hevag_tail_flushes;
         state->hevag.carry_samples=0;
@@ -1167,7 +1169,7 @@ static Ngs2Voice *ngs2_worker_voice_locked(Ngs2System *system) {
             if (!state || state->closing || state->faulted || state->decode_inflight ||
                 voice->internal_state!=NGS2_VOICE_PLAYING) continue;
             if (ngs2_hevag_waveform(&voice->waveform))
-                ngs2_hevag_flush_tail_locked(system,state);
+                ngs2_hevag_flush_tail_locked(system,state,voice->waveform.channels);
             ngs2_complete_voice_locked(voice);
             if (voice->internal_state!=NGS2_VOICE_PLAYING) continue;
             if (!state->active_valid && state->segment_count) {
@@ -1184,11 +1186,16 @@ static Ngs2Voice *ngs2_worker_voice_locked(Ngs2System *system) {
             if (ngs2_hevag_waveform(&voice->waveform)) {
                 if (state->hevag.terminal_seen) continue;
                 uint32_t needed=1;
-                if ((uint64_t)state->active.cursor+NGS2_HEVAG_FRAME_BYTES<=state->active.byte_count) {
-                    uint8_t flag=state->active.host_bytes[state->active.cursor+1u]&0x0fu;
+                uint32_t channels=voice->waveform.channels;
+                if ((uint64_t)state->active.cursor+NGS2_HEVAG_FRAME_BYTES*channels<=state->active.byte_count) {
+                    int ending=0;
+                    for (uint32_t c=0;c<channels;++c) {
+                        uint8_t flag=state->active.host_bytes[state->active.cursor+c*NGS2_HEVAG_FRAME_BYTES+1u]&0x0fu;
+                        ending|=flag==1u || flag==7u;
+                    }
                     uint32_t samples=state->hevag.carry_samples+NGS2_HEVAG_FRAME_SAMPLES;
                     needed=samples/NGS2_ATRAC9_MAX_FRAME_SAMPLES;
-                    if ((flag==1u || flag==7u) && samples%NGS2_ATRAC9_MAX_FRAME_SAMPLES) ++needed;
+                    if (ending && samples%NGS2_ATRAC9_MAX_FRAME_SAMPLES) ++needed;
                     if (!needed) needed=1;
                 }
                 if (needed>NGS2_ATRAC9_FIFO_CAPACITY-state->pcm_count) continue;
@@ -1210,21 +1217,27 @@ static Ngs2Voice *ngs2_worker_voice_locked(Ngs2System *system) {
         }
     return NULL;
 }
+/* One frame per channel, stored in channel order, advances every channel by 28 samples. */
 static void ngs2_hevag_worker_step(Ngs2System *system,Ngs2Voice *voice) {
     Ngs2Atrac9Voice *state=voice->atrac9;
     uint64_t generation=state->generation;
     size_t cursor=state->active.cursor;
     uint32_t byte_count=state->active.byte_count;
-    unsigned char frame[NGS2_HEVAG_FRAME_BYTES];
-    int32_t history[4]; memcpy(history,state->hevag.history,sizeof(history));
-    int bounds=(uint64_t)cursor+NGS2_HEVAG_FRAME_BYTES<=byte_count;
-    if (bounds) memcpy(frame,state->active.host_bytes+cursor,sizeof(frame));
+    uint32_t channels=voice->waveform.channels,block=NGS2_HEVAG_FRAME_BYTES*channels;
+    unsigned char frame[NGS2_HEVAG_FRAME_BYTES*NGS2_HEVAG_MAX_CHANNELS];
+    int32_t history[4*NGS2_HEVAG_MAX_CHANNELS]; memcpy(history,state->hevag.history,sizeof(history));
+    int bounds=(uint64_t)cursor+block<=byte_count;
+    if (bounds) memcpy(frame,state->active.host_bytes+cursor,block);
     state->decode_inflight=1;
     pthread_mutex_unlock(&ngs2_lock);
 
-    int16_t decoded[NGS2_HEVAG_FRAME_SAMPLES]; uint8_t flag=0;
+    int16_t decoded[NGS2_HEVAG_MAX_CHANNELS][NGS2_HEVAG_FRAME_SAMPLES]; uint8_t flag=0;
+    int ending=0;
     if (ngs2_hevag_decode_hook) ngs2_hevag_decode_hook(ngs2_hevag_decode_hook_arg);
-    if (bounds) ngs2_hevag_decode_frame(frame,history,decoded,&flag);
+    for (uint32_t c=0;bounds && c<channels;++c) {
+        ngs2_hevag_decode_frame(frame+c*NGS2_HEVAG_FRAME_BYTES,history+c*4u,decoded[c],&flag);
+        ending|=flag==1u || flag==7u;
+    }
 
     pthread_mutex_lock(&ngs2_lock);
     state=voice->atrac9;
@@ -1232,30 +1245,33 @@ static void ngs2_hevag_worker_step(Ngs2System *system,Ngs2Voice *voice) {
                 state->active_valid && state->active.generation==generation;
     if (current && bounds) {
         memcpy(state->hevag.history,history,sizeof(history)); state->hevag.last_flag=flag;
-        ++state->hevag.decoded_frames; state->hevag.decoded_samples+=NGS2_HEVAG_FRAME_SAMPLES;
-        ++system->hevag_frames; system->hevag_samples+=NGS2_HEVAG_FRAME_SAMPLES;
-        state->active.cursor+=NGS2_HEVAG_FRAME_BYTES;
+        state->hevag.decoded_frames+=channels; state->hevag.decoded_samples+=NGS2_HEVAG_FRAME_SAMPLES*channels;
+        system->hevag_frames+=channels; system->hevag_samples+=NGS2_HEVAG_FRAME_SAMPLES*channels;
+        state->active.cursor+=block;
         for (unsigned i=0;i<NGS2_HEVAG_FRAME_SAMPLES;++i) {
-            state->hevag.carry[state->hevag.carry_samples++]=decoded[i];
+            for (uint32_t c=0;c<channels;++c)
+                state->hevag.carry[state->hevag.carry_samples*channels+c]=decoded[c][i];
+            ++state->hevag.carry_samples;
             if (state->hevag.carry_samples==NGS2_ATRAC9_MAX_FRAME_SAMPLES) {
                 Ngs2PcmGrain *grain=&state->fifo[state->pcm_write];
                 memset(grain,0,sizeof(*grain)); grain->generation=generation;
-                grain->frames=NGS2_ATRAC9_MAX_FRAME_SAMPLES; grain->channels=1;
-                memcpy(grain->pcm,state->hevag.carry,sizeof(state->hevag.carry));
+                grain->frames=NGS2_ATRAC9_MAX_FRAME_SAMPLES; grain->channels=channels;
+                memcpy(grain->pcm,state->hevag.carry,
+                       (size_t)NGS2_ATRAC9_MAX_FRAME_SAMPLES*channels*sizeof(state->hevag.carry[0]));
                 state->pcm_write=(state->pcm_write+1u)%NGS2_ATRAC9_FIFO_CAPACITY;
                 ++state->pcm_count; ++system->hevag_grains; state->hevag.carry_samples=0;
             }
         }
         /* VAG flag 1 is end; flag 7 is silent end. Other flags preserve reference decode semantics. */
-        if (flag==1u || flag==7u) {
+        if (ending) {
             if (ngs2_audio_diag_enabled()) ++system->diag_terminal_frames;
             state->hevag.terminal_seen=1;
             if (state->hevag.carry_samples) {
                 Ngs2PcmGrain *grain=&state->fifo[state->pcm_write];
                 memset(grain,0,sizeof(*grain)); grain->generation=generation;
-                grain->frames=NGS2_ATRAC9_MAX_FRAME_SAMPLES; grain->channels=1;
+                grain->frames=NGS2_ATRAC9_MAX_FRAME_SAMPLES; grain->channels=channels;
                 memcpy(grain->pcm,state->hevag.carry,
-                       (size_t)state->hevag.carry_samples*sizeof(state->hevag.carry[0]));
+                       (size_t)state->hevag.carry_samples*channels*sizeof(state->hevag.carry[0]));
                 state->pcm_write=(state->pcm_write+1u)%NGS2_ATRAC9_FIFO_CAPACITY;
                 ++state->pcm_count; ++system->hevag_grains; ++state->hevag.tail_flushes;
                 ++system->hevag_tail_flushes; state->hevag.carry_samples=0;

@@ -177,7 +177,7 @@ int main(void) {
     /* Unsupported HEVAG contracts and incomplete ATRAC9 never reach LibAtrac9 or the queue. */
     setup(&system,&rack,&voice);
     unsigned init_before=atrac9_init_calls,snapshot_before=snapshot_calls;
-    configure_waveform_format(voice,NGS2_WAVEFORM_HEVAG,2,0);
+    configure_waveform_format(voice,NGS2_WAVEFORM_HEVAG,NGS2_HEVAG_MAX_CHANNELS+1u,0);
     enqueue_direct(voice,bytes,sizeof(bytes));
     configure_waveform_format(voice,NGS2_WAVEFORM_ATRAC9,1,0);
     enqueue_direct(voice,bytes,sizeof(bytes));

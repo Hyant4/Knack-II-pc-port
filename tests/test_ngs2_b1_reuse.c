@@ -141,10 +141,10 @@ static void b1_test_tail_reservation(void) {
     Ngs2Atrac9Voice *s=v->atrac9;
     s->hevag.end_requested=1;
     s->segment_reservations=1;
-    ngs2_hevag_flush_tail_locked(v->rack->system,s);
+    ngs2_hevag_flush_tail_locked(v->rack->system,s,v->waveform.channels);
     assert(!s->hevag.terminal_seen);
     s->segment_reservations=0;
-    ngs2_hevag_flush_tail_locked(v->rack->system,s);
+    ngs2_hevag_flush_tail_locked(v->rack->system,s,v->waveform.channels);
     assert(s->hevag.terminal_seen);
     pthread_mutex_unlock(&ngs2_lock);
     fixture_close(f);free(f);
