@@ -868,5 +868,8 @@ static const RuntimeExport exports[]={
     {"sceAudioInOpen",audio_in_open},
     {"sceDiscMapIsRequestOnHDD",discmap_on_hdd}, {"sceDiscMap_8A828CAEE7EDD5E9",discmap_8a82},
     {"sceVoiceInit",ok_void}, {"sceVoiceEnd",ok_void},
+    /* Knack II turns console capture off and on around restricted scenes, last when the end credits
+     * finish. The port has no console screenshot or recording service to configure. */
+    {"sceScreenShotEnable",ok_void}, {"sceScreenShotDisable",ok_void}, {"sceVideoRecordingSetInfo",ok_void},
 };
 uintptr_t runtime_services_resolve(const char *name) { return RUNTIME_LOOKUP(exports,name); }
