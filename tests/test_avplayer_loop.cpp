@@ -1,5 +1,6 @@
 // Exercise the production demuxer with real FFmpeg and synthetic media.
 // Queues consume packets immediately; decoder threads and callbacks are fixtures.
+#include <atomic>
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -67,6 +68,7 @@ public:
     std::optional<int> m_video_stream_index,m_audio_stream_index;
     std::vector<Stream> m_streams;
     bool m_is_looping=true,m_is_eof=false;
+    std::atomic<unsigned> m_pending_loops=0;
     AvPlayerSource(State& s,AVFormatContext* c):m_avformat_context{c},m_state(s),
         m_video_packets{&s,true},m_audio_packets{&s,false} {
         for(unsigned i=0;i<c->nb_streams;++i){
@@ -111,6 +113,8 @@ int main(int argc,char** argv){
     assert(avformat_find_stream_info(context,nullptr)>=0);
     State state;AvPlayerSource source(state,context);source.m_is_looping=mode!=3;
     source.DemuxerThread(stop_source.get_token());
+    // The clock learns of every restart, and of nothing else.
+    assert(source.m_pending_loops==state.warnings);
     if(mode==0){
         assert(state.errors==0 && state.warnings==3 && seek_calls==3);
         assert(state.loops.size()==3 && state.loops[0]>0 && state.loops[1]>0 && state.loops[2]>0);
