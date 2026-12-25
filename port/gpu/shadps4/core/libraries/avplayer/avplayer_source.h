@@ -213,6 +213,8 @@ private:
     std::atomic_bool m_is_looping = false;
     std::atomic_bool m_is_paused = false;
     std::atomic_bool m_is_eof = false;
+    /// tlg: restarts made by the demuxer that the video clock has not reached yet.
+    std::atomic<u32> m_pending_loops = 0;
 
     std::unique_ptr<IDataStreamer> m_up_data_streamer;
 

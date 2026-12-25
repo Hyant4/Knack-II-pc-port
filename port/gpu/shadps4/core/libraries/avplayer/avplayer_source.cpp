@@ -352,6 +352,7 @@ bool AvPlayerSource::Stop() {
 
     m_is_paused = false;
     m_is_eof = false;
+    m_pending_loops = 0;
 
     return true;
 }
@@ -389,9 +390,23 @@ bool AvPlayerSource::GetVideoData(AvPlayerFrameInfoEx& video_info) {
         return false;
     }
 
-    const auto current_time = CurrentTime();
+    auto current_time = CurrentTime();
     const auto& new_frame = m_video_frames.Front();
     if (m_state.GetSyncMode() == AvPlayerAvSyncMode::Default) {
+        // tlg: timestamps start over in every pass of a looped movie, so the clock does too.
+        // Otherwise each frame of the next passes is late and a 30 fps movie plays at the rate
+        // the game polls. The last frame stays until its pass ends. A source with audio follows
+        // the audio timestamps instead.
+        if (!m_audio_stream_index && m_pending_loops != 0 && m_current_video_frame.has_value() &&
+            new_frame.info.timestamp < m_current_video_frame->info.timestamp) {
+            if (current_time < m_duration) {
+                return false;
+            }
+            m_start_time = std::chrono::high_resolution_clock::now();
+            m_pause_duration = {};
+            --m_pending_loops;
+            current_time = 0;
+        }
         if (new_frame.info.timestamp > current_time) {
             return false;
         }
@@ -594,6 +609,7 @@ void AvPlayerSource::DemuxerThread(std::stop_token stop) {
                         return;
                     }
                     loop_waiting_for_packet = true;
+                    ++m_pending_loops;
                     LOG_INFO(Lib_AvPlayer, "EOF reached in demuxer. Looping the source...");
                     m_state.OnWarning(ORBIS_AVPLAYER_ERROR_WAR_LOOPING_BACK);
                     continue;
