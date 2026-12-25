@@ -206,6 +206,10 @@ public:
     /// A guest write hit a protected page.
     bool OnWriteFault(VAddr addr, bool assume_locks);
     bool ReadMemory(VAddr addr, u64 size, bool assume_locks = false);
+    /// tlg: copies guest memory whose pages the GPU wrote, but not these bytes, without waiting
+    /// for the GPU. False when a plain read is needed: it only faults, and waits, for bytes the
+    /// GPU did write. GPU command thread (false on the others).
+    bool PeekMemory(const void* src, void* dst, u64 size);
     void ProcessDownloadImages();
     bool IsMapped(VAddr addr, u64 size);
     void MapMemory(VAddr addr, u64 size);

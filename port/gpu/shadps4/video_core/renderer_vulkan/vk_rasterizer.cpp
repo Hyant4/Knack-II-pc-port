@@ -6160,6 +6160,26 @@ bool Rasterizer::ReadMemory(VAddr addr, u64 size, bool assume_locks) {
     return true;
 }
 
+bool Rasterizer::PeekMemory(const void* src, void* dst, u64 size) {
+    // Only precise readbacks protect what the GPU wrote: a plain read never waits otherwise.
+    if (EmulatorSettings.GetReadbacksMode() != GpuReadbacksMode::Precise || !OnStageA()) {
+        return false;
+    }
+    const auto addr = reinterpret_cast<VAddr>(src);
+    if (!IsMapped(addr, size)) {
+        return false; // not guest memory (captured shaders)
+    }
+    if (!buffer_cache.IsRegionGpuModified(addr, size)) {
+        std::memcpy(dst, src, size);
+        return true;
+    }
+    // As the fault would (ReadMemory): the draws in flight own the buffer cache, and images
+    // copied back over this memory are written first.
+    DrainDrawPipe();
+    texture_cache.ResolveReadbacks(addr, size, true, VideoCore::ReadbackSource::CpuRead);
+    return !buffer_cache.HasGpuWrites(addr, size) && memory->TryReadBacking(src, dst, size);
+}
+
 void Rasterizer::ProcessDownloadImages() {
     DrainDrawPipe();
     texture_cache.ProcessDownloadImages();
@@ -6879,3 +6899,9 @@ void Rasterizer::NoteFrameStart() {
 }
 
 } // namespace Vulkan
+
+bool AmdGpu::PeekGuestMemory(const void* src, void* dst, size_t size) {
+    // None yet while shaders are precompiled at start.
+    auto* rasterizer = Core::Memory::Instance()->GetRasterizer();
+    return rasterizer && rasterizer->PeekMemory(src, dst, size);
+}

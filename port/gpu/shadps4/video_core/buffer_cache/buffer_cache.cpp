@@ -555,6 +555,23 @@ bool BufferCache::IsRegionGpuModified(VAddr addr, size_t size) {
     return memory_tracker->IsRegionGpuModified(addr, size);
 }
 
+bool BufferCache::HasGpuWrites(VAddr addr, u64 size) {
+    if (gpu_modified_ranges.Intersects(addr, size)) {
+        return true;
+    }
+    if (!deferred_count.load(std::memory_order_acquire)) {
+        return false;
+    }
+    // Copies back in flight took their ranges out of gpu_modified_ranges.
+    std::scoped_lock lock{deferred_mutex};
+    return std::ranges::any_of(deferred_readbacks, [&](const auto& readback) {
+        return !readback->Done() && std::ranges::any_of(readback->copies, [&](const auto& copy) {
+            const VAddr start = readback->arena_base + copy.srcOffset;
+            return start < addr + size && addr < start + copy.size;
+        });
+    });
+}
+
 void BufferCache::ProcessFaultBuffer() {
     fault_manager->ProcessFaultBuffer();
 }

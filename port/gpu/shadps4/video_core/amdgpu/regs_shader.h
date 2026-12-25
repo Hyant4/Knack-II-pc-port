@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <optional>
+#include <type_traits>
 
 #include "common/assert.h"
 #include "common/logging/log.h"
@@ -240,18 +241,19 @@ struct ComputeProgram {
 // translated from garbage.
 inline constexpr u32 BinaryInfoSearchLimit = 0x4000; // dwords (64 KiB)
 
-static constexpr bool BinaryInfoMatchesCode(const u32* code, const BinaryInfo* info) {
-    const auto offset_dwords =
-        static_cast<u64>(reinterpret_cast<const u32*>(info) - code);
-    return info->Valid() && info->length != 0 && info->length % sizeof(u32) == 0 &&
-           info->length / sizeof(u32) <= offset_dwords && offset_dwords < BinaryInfoSearchLimit;
+static constexpr bool BinaryInfoMatchesCode(const BinaryInfo& info, u64 offset_dwords) {
+    return info.Valid() && info.length != 0 && info.length % sizeof(u32) == 0 &&
+           info.length / sizeof(u32) <= offset_dwords && offset_dwords < BinaryInfoSearchLimit;
 }
 
+/// First instruction of most shaders: the dword after it says where the binary info is.
+inline constexpr u32 TokenMovVcchi = 0xBEEB03FF;
+
 static constexpr const BinaryInfo* FindBinaryInfo(const u32* code) {
-    constexpr u32 token_mov_vcchi = 0xBEEB03FF;
-    if (code[0] == token_mov_vcchi && code[1] < BinaryInfoSearchLimit / 2) {
-        const auto* info = std::bit_cast<const BinaryInfo*>(code + (code[1] + 1) * 2);
-        if (BinaryInfoMatchesCode(code, info)) {
+    if (code[0] == TokenMovVcchi && code[1] < BinaryInfoSearchLimit / 2) {
+        const u32 offset = (code[1] + 1) * 2;
+        const auto* info = std::bit_cast<const BinaryInfo*>(code + offset);
+        if (BinaryInfoMatchesCode(*info, offset)) {
             return info;
         }
     }
@@ -260,10 +262,29 @@ static constexpr const BinaryInfo* FindBinaryInfo(const u32* code) {
         if (const BinaryInfo* info = std::bit_cast<const BinaryInfo*>(it); info->Valid()) {
             // The first OrbShdr after the code is this shader's; a bad one means the code is not
             // there yet (do not keep scanning into whatever lies behind it).
-            return BinaryInfoMatchesCode(code, info) ? info : nullptr;
+            return BinaryInfoMatchesCode(*info, it - code) ? info : nullptr;
         }
     }
     return nullptr;
+}
+
+/// tlg: copies guest memory without waiting for the GPU, or returns false (Rasterizer::PeekMemory).
+bool PeekGuestMemory(const void* src, void* dst, size_t size);
+
+/// tlg: the binary info the first instruction points at, read through peek(address, destination,
+/// size), which fails rather than wait for the GPU. Nothing otherwise: use FindBinaryInfo.
+static std::optional<BinaryInfo> PeekBinaryInfo(const u32* code, auto&& peek) {
+    std::array<u32, 2> first;
+    if (!peek(code, first.data(), sizeof(first)) || first[0] != TokenMovVcchi ||
+        first[1] >= BinaryInfoSearchLimit / 2) {
+        return std::nullopt;
+    }
+    const u32 offset = (first[1] + 1) * 2;
+    BinaryInfo info;
+    if (!peek(code + offset, &info, sizeof(info)) || !BinaryInfoMatchesCode(info, offset)) {
+        return std::nullopt;
+    }
+    return info;
 }
 
 static constexpr const BinaryInfo& SearchBinaryInfo(const u32* code) {
@@ -300,7 +321,13 @@ inline void LogMissingBinaryInfo(const u32* code) {
 /// caller then treats the stage as missing (the draw or dispatch is skipped).
 static std::optional<Shader::ShaderParams> TryGetParams(const auto& sh) {
     const auto* code = sh.template Address<const u32*>();
-    const BinaryInfo* bininfo = code ? FindBinaryInfo(code) : nullptr;
+    std::optional<BinaryInfo> peeked;
+    if constexpr (std::is_same_v<std::remove_cvref_t<decltype(sh)>, ComputeProgram>) {
+        // Knack II keeps compute shaders in pages that also hold data the GPU writes: reading
+        // their binary info directly waited for the whole GPU, every other frame for each one.
+        peeked = code ? PeekBinaryInfo(code, PeekGuestMemory) : std::nullopt;
+    }
+    const BinaryInfo* bininfo = peeked ? &*peeked : code ? FindBinaryInfo(code) : nullptr;
     if (!bininfo) {
         LogMissingBinaryInfo(code);
         return std::nullopt;

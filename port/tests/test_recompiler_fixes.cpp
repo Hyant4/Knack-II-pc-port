@@ -278,6 +278,33 @@ int main(int argc, char** argv) {
               "binary info whose code would run past it is rejected");
         info->length = 0;
         Check(AmdGpu::FindBinaryInfo(code) == nullptr, "binary info with no code is rejected");
+
+        // Read through a copy: the same block when both reads succeed, nothing (the caller then
+        // reads the code itself) when either would wait for the GPU.
+        info->length = 8 * sizeof(u32);
+        u32 reads = 0, allowed = 2;
+        const auto peek = [&](const void* src, void* dst, size_t size) {
+            if (reads++ == allowed) {
+                return false;
+            }
+            std::memcpy(dst, src, size);
+            return true;
+        };
+        Check(!AmdGpu::PeekBinaryInfo(code, peek), "code that does not point at its info: no peek");
+        code[0] = AmdGpu::TokenMovVcchi;
+        code[1] = 3; // (3 + 1) * 2: the info at code[8]
+        reads = 0;
+        const auto peeked = AmdGpu::PeekBinaryInfo(code, peek);
+        Check(peeked && peeked->shader_hash == 0x1234 && peeked->length == info->length,
+              "peeked binary info is the one the code points at");
+        for (allowed = 0; allowed < 2; ++allowed) {
+            reads = 0;
+            Check(!AmdGpu::PeekBinaryInfo(code, peek), "a read that would wait: no peek");
+        }
+        allowed = 2;
+        reads = 0;
+        info->length = 40 * sizeof(u32);
+        Check(!AmdGpu::PeekBinaryInfo(code, peek), "peeked info past its code is rejected");
     }
 
     const bool rfl_all = Toggles::ReadFirstLaneAll();
