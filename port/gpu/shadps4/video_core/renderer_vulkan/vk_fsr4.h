@@ -6,6 +6,7 @@
 // The model is per preset (native, quality, balanced, performance, ultraperf) and per output
 // tier; its SPIR-V passes and weights come from tools/fetch_fsr4_assets.sh (TLG_FSR4_DIR overrides
 // the fsr4_shaders directory). A preset change rebuilds the model graph.
+// With AMD's official DLLs present (vk_fsr4_amd.h) they run instead of the v07 model.
 
 #pragma once
 
@@ -29,6 +30,7 @@ public:
         vk::Image image;
         vk::ImageView view;
         u32 width, height;
+        vk::Format format; ///< read by the official AMD provider only
     };
     struct Frame {
         vk::CommandBuffer cmdbuf;

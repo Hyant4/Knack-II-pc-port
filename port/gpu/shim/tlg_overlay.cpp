@@ -393,8 +393,8 @@ void ImageTab() {
             static const char* const presets[] = {"Native AA", TL("Quality", "Qualidade"),
                                                  TL("Balanced", "Equilibrado"), TL("Performance", "Desempenho")};
             ChoiceRow(TL("Temporal FSR", "FSR temporal"), s.upscaler, providers, nullptr, 3,
-                      TL("Replaces the native temporal pass before UI. FSR 4 requires model assets.",
-                         "Substitui o passe temporal antes da interface. FSR 4 requer os arquivos do modelo."));
+                      TL("Replaces the native temporal pass before UI. FSR 4 favors image quality and can lower FPS.",
+                         "Substitui o passe temporal antes da interface. FSR 4 prioriza a imagem e pode reduzir o FPS."));
             static const char* const internal[] = {TL("Automatic (FSR / 1080p)", "Automática (FSR / 1080p)"),
                 "1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"};
             ChoiceRow(TL("Internal resolution (next session)", "Resolução interna (próxima sessão)"),
@@ -408,6 +408,8 @@ void ImageTab() {
             ImGui::EndDisabled();
             InfoRow(TL("Temporal pass", "Passe temporal"), s.temporal_applied ? TL("applied", "aplicado") : TL("native", "nativo"));
             if (const char* problem = s.fsr4_problem.load()) InfoRow("FSR 4", problem);
+            else if (s.upscaler == TlgSettings::UpscalerFsr4)
+                InfoRow("FSR 4", s.fsr4_official ? TL("official AMD version", "versão oficial da AMD") : TL("built-in version", "versão integrada"));
         }
         CheckRow(TL("Upscale with FSR 1", "Ampliar com FSR 1"), s.fsr1,
                  TL("Enlarges the game image when it is smaller than the window (spatial filter, no shimmer).", "Amplia a imagem do jogo quando ela é menor que a janela (filtro espacial, sem tremor)."));

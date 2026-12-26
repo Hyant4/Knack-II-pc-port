@@ -28,6 +28,7 @@ Nomes internos como `tlg`, `gr2` e `iss` refletem essa história. Eles não indi
 | [Mrsuss60/bloodborne_pc_windows_port](https://github.com/Mrsuss60/bloodborne_pc_windows_port) | Referência do backport de cache de pipelines do driver, `b972798`. |
 | [0xCydral/bloodborne_pc](https://github.com/0xCydral/bloodborne_pc) | Referências de cache de pipelines, `bdb9769` e `4f16e00`. |
 | [T3CHNOLOG1C/CTR](https://github.com/T3CHNOLOG1C/CTR) | Origem histórica registrada do backport BP09, `d26bcb2`, para imagens 1D. O endereço retornou 404 na conferência de 22/10/2026; o crédito histórico é mantido. |
+| [AMD FSR SDK 2.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) | Cabeçalhos da API (MIT) em `port/gpu/third_party/fsr-sdk-api`. As DLLs do FSR 4 têm licença própria da AMD, não acompanham o projeto e são baixadas pelo launcher do repositório da AMD. |
 | [FireBurn/FSR-Vulkan](https://github.com/FireBurn/FSR-Vulkan) | Submódulo de suporte FSR do backend, com adaptações versionadas em `port/gpu/patches/fsr-vulkan/`. |
 
 O inventário por commit e o escopo de cada importação estão em [VENDOR.txt](../port/gpu/VENDOR.txt). Esse registro preserva a autoria e o escopo dos backports, incluindo os componentes compartilhados que continuam no runtime.
