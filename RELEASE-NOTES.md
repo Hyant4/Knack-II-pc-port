@@ -4,12 +4,12 @@
 
 **Novo**
 
-- Limite de FPS: agora dá para escolher 30, 60, 120 ou "Sem limite", em Configurações > Vídeo. O padrão continua 60. Com VSync ligado, o jogo para na taxa do monitor. Acima de 60, a velocidade do jogo foi medida em uma fase, mas cutscenes, vídeos, áudio, puzzles e cooperativo não foram testados.
+- Limite de FPS: agora dá para escolher 30, 60, 120 ou "Sem limite", em Configurações > Vídeo. O padrão continua 60. Com VSync ligado, o jogo para na taxa do monitor. Acima de 60, a velocidade do jogo foi medida em uma fase; vídeos, puzzles e cooperativo ainda têm pouco ou nenhum teste.
 - Discord Rich Presence: enquanto o jogo roda, o seu perfil mostra "Jogando Knack 2" e o tempo de sessão ([#49](https://github.com/Hyant4/Knack-II-pc-port/pull/49)). Vem ligado. Para desligar, use Configurações > Geral. Abra o Discord antes de clicar em Jogar.
 
 **Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves, configurações e o cache de shaders são mantidos.
 
-**O que foi testado:** a presença no Discord foi conferida em um PC com Windows. Não foi testada no Linux.
+**O que foi testado:** em um PC com Windows e RX 6650 XT, a presença no Discord apareceu, o jogo passou de 60 quadros por segundo e as cutscenes ficaram normais. Nada disso foi testado em NVIDIA ou no Linux. Se algo falhar acima de 60, volte o limite para 60 e abra uma issue com o log.
 
 **Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1.
 
@@ -19,12 +19,12 @@ Nenhum jogo, firmware ou save acompanha os pacotes.
 
 **New**
 
-- Frame rate limit: you can now choose 30, 60, 120 or "Unlimited", in Settings > Video. The default is still 60. With VSync on, the game stops at the monitor refresh rate. Above 60, game speed was measured in one level, but cutscenes, videos, audio, puzzles and co-op were not tested.
+- Frame rate limit: you can now choose 30, 60, 120 or "Unlimited", in Settings > Video. The default is still 60. With VSync on, the game stops at the monitor refresh rate. Above 60, game speed was measured in one level; videos, puzzles and co-op have had little or no testing.
 - Discord Rich Presence: while the game runs, your profile shows "Playing Knack 2" and the session time ([#49](https://github.com/Hyant4/Knack-II-pc-port/pull/49)). It is on by default. To turn it off, use Settings > General. Open Discord before clicking Play.
 
 **To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves, settings and the shader cache are kept.
 
-**What was tested:** Discord presence was checked on one Windows PC. It was not tested on Linux.
+**What was tested:** on one Windows PC with an RX 6650 XT, Discord presence showed up, the game ran above 60 frames per second and cutscenes looked normal. None of this was tested on NVIDIA or on Linux. If something fails above 60, set the limit back to 60 and open an issue with the log.
 
 **Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. The package does not include the FSR 4 models; use FSR 3.1.
 
