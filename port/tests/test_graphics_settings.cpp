@@ -27,7 +27,8 @@ static std::string Read(const char* path) {
 
 int main() {
     assert(G::ParseDisplayMode("borderless") == G::Borderless && G::ParseDisplayMode("bogus") == G::Windowed);
-    assert(G::ParseFpsLimit(240) == 240 && G::ParseFpsLimit(75) == 0);
+    assert(G::ParseFpsLimit(30) == 30 && G::ParseFpsLimit(60) == 60 && G::ParseFpsLimit(120) == 120);
+    assert(G::ParseFpsLimit(0) == 0 && G::ParseFpsLimit(240) == 120 && G::ParseFpsLimit(75) == 60);
     assert(G::ParseResolution("1440p") == 3 && G::ParseResolution("8K") == 0);
     assert(G::ParseEngineFps(240) == 240 && G::ParseEngineFps(90) == 120);
     assert(G::ParseFramesQueued(2) == 2 && G::ParseFramesQueued(0) == 0 && G::ParseFramesQueued(5) == 1);
@@ -39,12 +40,12 @@ int main() {
     assert(G::EffectiveFps(0, 120) == 120 && G::EffectiveFps(240, 120) == 120 && G::EffectiveFps(60, 240) == 60);
     // An unpatched engine steps 1/60 s per frame: presenting faster speeds the game up.
     assert(G::PresentLimit(120, 60) == 60 && G::PresentLimit(240, 120) == 120 && G::PresentLimit(240, 240) == 240);
-    assert(G::PresentLimit(0, 60) == 0 && G::PresentLimit(30, 60) == 30);  // 0: paced by vblank
+    assert(G::PresentLimit(0, 120) == G::UnlimitedFps && G::PresentLimit(0, 60) == 0 && G::PresentLimit(30, 60) == 30);  // 0: paced by vblank
 
     const char* path = "graphics-settings-test.ini";
     {
         std::ofstream out(path);
-        out << "display_mode=borderless\nvsync=0\nfps_limit=240\nasync_shaders=0\n"
+        out << "display_mode=borderless\nvsync=0\nfps_limit=120\nasync_shaders=0\n"
                "render_resolution=1440p\nengine_fps=240\ndeferred_readback=0\nstale_readback=1\n"
                "fsr1=1\nrcas=0\nrcas_strength=40\nframes_queued=2\n";
     }
@@ -52,7 +53,7 @@ int main() {
     SetEnv("TLG_ASYNC_SHADERS", "");
     auto& v = TlgSettings::Get();
     TlgSettings::Load();
-    assert(v.display_mode == G::Borderless && !v.vsync && v.fps_limit == 240 && !v.async_shaders);
+    assert(v.display_mode == G::Borderless && !v.vsync && v.fps_limit == 120 && !v.async_shaders);
     assert(v.render_resolution == 3 && v.engine_fps == 240 && !v.deferred_readback && v.stale_readback);
     assert(v.fsr1 && !v.rcas && v.rcas_strength == 40 && v.frames_queued == 2);
     assert(!TlgSettings::GraphicsNeedRestart());
@@ -84,7 +85,7 @@ int main() {
     SetEnv("TLG_ASYNC_SHADERS", "1");  // the environment still wins at start
     v.async_shaders = false;
     TlgSettings::Load();
-    assert(v.display_mode == G::Windowed && v.fps_limit == 0 && v.render_resolution == 0 && v.engine_fps == 120);
+    assert(v.display_mode == G::Windowed && v.fps_limit == 60 && v.render_resolution == 0 && v.engine_fps == 120);
     assert(v.rcas_strength == 60 && v.frames_queued == 1);
     assert(v.async_shaders);
     {
