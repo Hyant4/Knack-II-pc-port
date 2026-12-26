@@ -6,7 +6,7 @@
 int main() {
     namespace G=TlgGraphics;
     CHECK(G::KnackProfile("CUSA08014-01.01") && G::KnackProfile("CUSA07670-01.01"));
-    CHECK(G::KnackProfile("CUSA08014-01.00"));
+    CHECK(G::KnackProfile("CUSA08096-01.01") && G::KnackProfile("CUSA08014-01.00") && G::KnackProfile("unverified"));
     CHECK(!G::KnackProfile("CUSA07670-01.00") && !G::KnackProfile("CUSA08014-01.02"));
     CHECK(!G::KnackProfile(nullptr) && !G::KnackProfile("CUSA07670-01.00"));
     CHECK(G::RequestedAspect(0,1920,1080)==G::NativeAspect);

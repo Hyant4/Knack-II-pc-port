@@ -125,12 +125,6 @@ static void test_clamp(void) {
     release_probe();puts("PASS: category-specific clamp, both known callers, unrelated callers, RFLAGS and scratch registers");
 }
 static void test_bounds(void) {
-    assert(dialogue_profile_matches("CUSA08014","01.01"));
-    assert(dialogue_profile_matches("CUSA08014","01.00"));
-    assert(!dialogue_profile_matches("CUSA07670","01.00"));
-    assert(!dialogue_profile_matches("CUSA08014","01.02"));
-    assert(!dialogue_profile_matches("CUSA00223","01.01"));
-    assert(!dialogue_profile_matches(NULL,"01.01"));
     unsigned char out[128];memset(out,0xa5,sizeof(out));
     assert(!dialogue_load_stub(out,39,0,0));assert(out[0]==0xa5);
     assert(!dialogue_load_stub(out,128,2,0));assert(!dialogue_clamp_stub(out,109,0,0,0));
@@ -138,28 +132,54 @@ static void test_bounds(void) {
     assert(!dialogue_jump_bytes(0,UINTPTR_MAX,7,out));
     assert(dialogue_jump_bytes(100,200,7,out));int32_t d;memcpy(&d,out+1,4);assert(d==95 && out[0]==0xe9 && out[5]==0x90 && out[6]==0x90);
     assert(dialogue_jump_bytes(200,100,7,out));memcpy(&d,out+1,4);assert(d==-105);
-    for (unsigned s=0;s<3;++s) {
-        assert(dialogue_signature_matches(dialogue_signatures[s],8,s));
-        for (unsigned i=0;i<dialogue_lengths[s];++i) {
-            unsigned char copy[8];memcpy(copy,dialogue_signatures[s],8);copy[i]^=1;
-            assert(!dialogue_signature_matches(copy,8,s));
-        }
-    }
-    puts("PASS: profile/signature/range/capacity rejection before modification");
+    puts("PASS: range/capacity rejection before modification");
 }
-static void test_image(const char *path) {
-    FILE *fp=fopen(path,"rb");assert(fp);assert(!fseek(fp,0,SEEK_END));long n=ftell(fp);assert(n>0);rewind(fp);
-    unsigned char *image=malloc((size_t)n);assert(image);assert(fread(image,1,(size_t)n,fp)==(size_t)n);fclose(fp);
-    assert(dialogue_image_matches(image,(uint64_t)n));
-    assert(!dialogue_image_matches(image,0xb28335));
-    uint64_t locations[]={0x5bfd6f,0x5c052f,0xb2832e,0xb281c0,0x5bfdb9,0x5c0574};
-    for (unsigned i=0;i<sizeof(locations)/sizeof(*locations);++i) {
-        image[locations[i]]^=1;assert(!dialogue_image_matches(image,(uint64_t)n));image[locations[i]]^=1;
+/* Everything the search checks, at made-up addresses. */
+static void test_find(void) {
+    enum { SIZE=0x4000, EVALUATOR=0x100, UPDATE=0x400, SETTER=0x2000, CAP=SETTER+0x16E, ONE=0x3000 };
+    unsigned char *image=calloc(1,SIZE);assert(image);
+    static const unsigned char prologue[]={0x55,0x48,0x89,0xe5,0x41,0x57,0x41,0x56,
+                                         0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x28};
+    static const unsigned char cap[]={0xc5,0xfa,0x10,0x0d,0,0,0,0,0x44,0x89,0xf0,0x44,0x89,0xf1,
+                                     0x48,0x8d,0x04,0x80,0xc5,0xf2,0x5d,0xd0};
+    const uint64_t at[2]={EVALUATOR,UPDATE};
+    for (unsigned i=0;i<2;++i) {
+        memcpy(image+at[i],dialogue_evaluators[i],dialogue_evaluator_lengths[i]);
+        const uint64_t end=at[i]+dialogue_evaluator_lengths[i];
+        const int32_t relative=(int32_t)(SETTER-(int64_t)end);
+        memcpy(image+end-4,&relative,4);
     }
-    free(image);puts("PASS: real prepared image signatures and frame layout; corrupted sites rejected");
+    memcpy(image+SETTER,prologue,sizeof(prologue));
+    memcpy(image+CAP,cap,sizeof(cap));
+    const int32_t load=ONE-(CAP+8);memcpy(image+CAP+4,&load,4);
+    const float one=1.f;memcpy(image+ONE,&one,4);
+    DialogueSites got;
+    assert(dialogue_find(image,SIZE,&got));
+    assert(got.site[0]==EVALUATOR && got.site[1]==UPDATE && got.site[2]==CAP);
+    assert(got.returns[0]==EVALUATOR+79 && got.returns[1]==UPDATE+74);
+    const uint64_t bad[]={EVALUATOR,EVALUATOR+20,EVALUATOR+76,UPDATE,UPDATE+50,UPDATE+71,
+                          SETTER,CAP,CAP+9,ONE+3};
+    for (unsigned i=0;i<sizeof(bad)/sizeof(*bad);++i) {
+        image[bad[i]]^=1;assert(!dialogue_find(image,SIZE,&got));image[bad[i]]^=1;
+    }
+    memcpy(image+0x800,image+EVALUATOR,79);assert(!dialogue_find(image,SIZE,&got)); /* ambiguous */
+    assert(!dialogue_find(NULL,SIZE,&got) && !dialogue_find(image,10,&got));
+    free(image);puts("PASS: voice code found at any address; damaged, ambiguous and short images rejected");
+}
+/* <image file> <offset> <evaluator address>, for a prepared image of the user's own dump. */
+static void test_image(const char *path,long skip,uint64_t expected) {
+    FILE *fp=fopen(path,"rb");assert(fp);assert(!fseek(fp,0,SEEK_END));long n=ftell(fp)-skip;assert(n>0);
+    assert(!fseek(fp,skip,SEEK_SET));
+    unsigned char *image=malloc((size_t)n);assert(image);assert(fread(image,1,(size_t)n,fp)==(size_t)n);fclose(fp);
+    DialogueSites got;assert(dialogue_find(image,(uint64_t)n,&got) && got.site[0]==expected);
+    printf("PASS: real image %llx %llx %llx returns %llx %llx\n",(unsigned long long)got.site[0],
+           (unsigned long long)got.site[1],(unsigned long long)got.site[2],
+           (unsigned long long)got.returns[0],(unsigned long long)got.returns[1]);
+    free(image);
 }
 int main(int argc,char **argv) {
     setvbuf(stdout,NULL,_IONBF,0);
-    test_bounds();test_categories();test_clamp();if (argc==2)test_image(argv[1]);
+    test_bounds();test_categories();test_clamp();test_find();
+    if (argc==4)test_image(argv[1],strtol(argv[2],NULL,0),strtoull(argv[3],NULL,0));
     puts("PASS: dialogue gain contracts");return 0;
 }

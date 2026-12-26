@@ -43,7 +43,7 @@ Consulte a [release v0.18](https://github.com/Hyant4/Knack-II-pc-port/releases/t
 
 **Precisa extrair seu PKG?** Use **Instalação → Extrair jogo-base (.pkg)**. Os arquivos são extraídos **na mesma pasta do PKG selecionado**, sem sobrescrever uma instalação existente. A opção **Instalar update (.pkg)** verifica região/versão e oferece backup e restauração. Veja o [guia de extração](docs/EXTRACAO_PKG_BASE.md).
 
-Após configurar o jogo, **`Play Knack II.exe`** pode iniciar com as preferências salvas, mantendo a validação da instalação. Para atalho, Steam ou outro frontend, `"Knack II.exe" --play` faz o mesmo; no Linux, passe `--play` ao AppImage. A janela do launcher ainda abre para conferir os arquivos do jogo.
+Após configurar o jogo, **`Play Knack II.exe`** pode iniciar com as preferências salvas, mantendo a validação da instalação. Para atalho, Steam ou outro frontend, `"Knack II.exe" --play` faz o mesmo; no Linux, passe `--play` ao AppImage. O launcher fica oculto e fecha junto com o jogo; a janela só aparece quando algo precisa da sua atenção, como a primeira configuração ou um erro.
 
 O teclado funciona sem controle; as teclas estão em **Configurações → Controles**. O mouse vem desligado: ative **Mouse no analógico direito** ali. Ele envia o analógico direito, que pode acionar esquivas; não é uma câmera livre.
 
@@ -70,7 +70,7 @@ Consulte o [guia de desenvolvimento Linux](docs/DESENVOLVIMENTO_LINUX.md) e as [
 | EUA | `CUSA08014` | `01.01` | Compatível |
 | Europa | `CUSA07670` | `01.01` | Compatível |
 
-**Europa 01.00 está fora dos perfis suportados.** Nos perfis listados, executáveis com hashes desconhecidos podem ser iniciados manualmente após checagem estrutural e aviso de versão não verificada. Consulte a [política de validação](docs/VALIDACAO_DE_VERSOES.md). Não misture atualizações de regiões diferentes. É necessário driver com suporte a **Vulkan 1.3+**.
+**Europa 01.00 está fora dos perfis suportados.** Nos perfis listados, executáveis com hashes desconhecidos podem ser iniciados após checagem estrutural e aviso de versão não verificada. Consulte a [política de validação](docs/VALIDACAO_DE_VERSOES.md). Não misture atualizações de regiões diferentes. É necessário driver com suporte a **Vulkan 1.3+**.
 
 Veja os [detalhes e evidências de compatibilidade regional](docs/COMPATIBILIDADE_REGIONAL.md).
 

@@ -32,6 +32,7 @@
 #include "shader_recompiler/recompiler.h"
 #include "shader_recompiler/recompiler_toggles.h"
 #include "shader_recompiler/runtime_info.h"
+#include "tlg_graphics.h"
 #include "tlg_settings.h"
 #include "tlg_toggles.h"
 #include "video_core/amdgpu/liverpool.h"
@@ -267,9 +268,9 @@ const Shader::RuntimeInfo& PipelineCache::BuildRuntimeInfo(PipelineSelection& se
         const bool triangles = topology == vk::PrimitiveTopology::eTriangleList ||
                                topology == vk::PrimitiveTopology::eTriangleStrip ||
                                topology == vk::PrimitiveTopology::eTriangleFan;
-        const auto serial = Common::ElfInfo::Instance().GameSerial();
+        static const bool knack = TlgGraphics::KnackProfile(std::getenv("KNACK2_PROFILE"));
         info.hw.fs.emulated_barycentric =
-            (serial == "CUSA08014" || serial == "CUSA07670") &&
+            knack &&
             !profile.supports_amd_shader_explicit_vertex_parameter &&
             !profile.supports_fragment_shader_barycentric && instance.IsGeometryStageSupported() &&
             regs.stage_enable.raw == AmdGpu::ShaderStageEnable::VgtStages::Vs && triangles &&

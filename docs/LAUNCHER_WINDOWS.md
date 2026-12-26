@@ -35,7 +35,8 @@ Na instalação local, abra **Knack II.exe**, na raiz do projeto. Em PowerShell:
 
 Hashes desconhecidos não impedem o teste de executáveis com estrutura suportada.
 O launcher mostra aviso de versão não verificada e oferece **Jogar mesmo assim**.
-Nesse caso, `Play Knack II.exe` abre o launcher e aguarda início manual. O aviso
+Na primeira vez, `Play Knack II.exe` mostra o launcher e aguarda início manual;
+depois inicia direto, sem mostrar a janela. O aviso
 significa que qualidade, compatibilidade e estabilidade ainda não foram avaliadas.
 
 Abrir o launcher não inicia o jogo. A pasta selecionada é salva automaticamente;

@@ -8,7 +8,6 @@
 #include "knack_native_resolution.h"
 #include "knack_native_aa.h"
 #include "knack_ultrawide_patch.h"
-#include "knack_dialogue_gain.h"
 
 int main(int argc,char **argv) {
     const char *serial=NULL,*version=NULL;
@@ -31,7 +30,6 @@ int main(int argc,char **argv) {
     assert(knack_native_profile(serial,version)==&knack_native_eu);
     assert(knack_aa_profile(serial,version)==&knack_aa_eu);
     assert(knack_wide_profile(serial,version)==knack_wide_eu);
-    assert(!dialogue_profile_matches(serial,version));
     if (argc==2) {
         FILE *file=fopen(argv[1],"rb"); assert(file);
         assert(!fseek(file,0,SEEK_END)); long length=ftell(file);assert(length>0);rewind(file);

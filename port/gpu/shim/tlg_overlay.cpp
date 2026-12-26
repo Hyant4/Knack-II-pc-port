@@ -388,10 +388,7 @@ void ImageTab() {
     // built for GoW3's pipeline and make TLG's image shake, so they are not offered here.
     ImGui::SeparatorText(TL("Scaling and sharpening", "Escala e nitidez"));
     if (BeginRows("##scaling")) {
-        const char* profile = std::getenv("KNACK2_PROFILE");
-        if (profile && (std::strcmp(profile, "CUSA08014-01.00") == 0 ||
-            std::strcmp(profile, "CUSA08014-01.01") == 0 ||
-            std::strcmp(profile, "CUSA07670-01.01") == 0)) {
+        if (G::KnackProfile(std::getenv("KNACK2_PROFILE"))) {
             static const char* const providers[] = {TL("Off", "Desligado"), "FSR 3.1", "FSR 4"};
             static const char* const presets[] = {"Native AA", TL("Quality", "Qualidade"),
                                                  TL("Balanced", "Equilibrado"), TL("Performance", "Desempenho")};
@@ -1518,6 +1515,7 @@ void FpsCounter() {
 
 std::string notice_text;
 std::chrono::steady_clock::time_point notice_until;
+float notice_waiting = 0.0f; // seconds of a notice given before the first image: counted from there
 
 void NoticeBox() {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -1980,12 +1978,16 @@ void SetLoading(bool active, u32 done, u32 total) {
 void Notice(const std::string& text, float seconds) {
     std::scoped_lock lock{imgui_mutex};
     notice_text = text;
+    if (!initialized) {
+        notice_waiting = seconds;
+        return;
+    }
     notice_until = std::chrono::steady_clock::now() +
                    std::chrono::milliseconds(static_cast<int>(seconds * 1000.0f));
 }
 
 static bool NoticeActive() {
-    return std::chrono::steady_clock::now() < notice_until;
+    return notice_waiting > 0.0f || std::chrono::steady_clock::now() < notice_until;
 }
 
 void SetMousePad(bool active, float x, float y, bool touching, bool clicking) {
@@ -2170,7 +2172,12 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
     if (!menu_open) {
         SaveDialogs();
     }
-    if (NoticeActive() && !menu_open) {
+    if (notice_waiting > 0.0f && !loading) {
+        notice_until = std::chrono::steady_clock::now() +
+                       std::chrono::milliseconds(static_cast<int>(notice_waiting * 1000.0f));
+        notice_waiting = 0.0f;
+    }
+    if (notice_waiting <= 0.0f && NoticeActive() && !menu_open) {
         NoticeBox();
     }
     if (mouse_pad_on && !menu_open) {

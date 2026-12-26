@@ -7,10 +7,11 @@ baterem com um perfil cadastrado, o dump aparece como validado. Essa indicação
 confere a identidade dos arquivos.
 
 Uma instalação de Knack II com versão ou hashes ainda não cadastrados pode
-ser executada com o aviso **Dump ainda não validado pelo desenvolvedor**.
+ser executada com o aviso de que o desenvolvedor não validou nem testou o dump.
 O modo experimental exige metadados coerentes de Knack II, executáveis
 legíveis e os módulos essenciais. Ele usa cache separado por identidade e
-hashes, sem os patches de endereço de uma edição conhecida. A seleção do
+hashes. O código de 1440p/4K, ultrawide e suavização desligada é procurado em
+qualquer endereço. A seleção do
 idioma usa os arquivos presentes em `data/lang`. A validação estrita dos
 perfis e de atualização por PKG continua disponível.
 

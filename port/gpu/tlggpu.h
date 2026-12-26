@@ -24,6 +24,8 @@ void tlggpu_ultrawide_enable(int enabled);
 /* Native Knack presets are startup-only; activate after all private-image guards pass. */
 int tlggpu_native_resolution_request(uint32_t* width, uint32_t* height);
 void tlggpu_native_resolution_enable(uint32_t width, uint32_t height);
+/* The dump's code is not a known one: this session renders at the game's own size, with a notice. */
+void tlggpu_native_resolution_unavailable(void);
 /* 0 = native AA, 1 = validated request, -1 = incompatible request. */
 int tlggpu_native_aa_request(void);
 void tlggpu_native_aa_enable(void);

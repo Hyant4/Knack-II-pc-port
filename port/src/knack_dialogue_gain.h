@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * CUSA08014 01.00/01.01: configuration category 2 is Voice (0=SE, 1=BGM).
+ * Configuration category 2 is Voice (0=SE, 1=BGM), in every edition.
  * Scale the two native category evaluations, not codecs, speaker channels or
  * NGS2 clocks. The group setter's cap is raised only for category-2 calls from
  * these exact evaluators; every other caller retains its original 1.0 cap.
@@ -15,35 +15,71 @@
 #define KNACK_DIALOGUE_SITES 3u
 #define KNACK_DIALOGUE_STUB_STRIDE 128u
 
-static const uint64_t dialogue_sites[KNACK_DIALOGUE_SITES]={0x5bfd6f,0x5c052f,0xb2832e};
 static const uint8_t dialogue_lengths[KNACK_DIALOGUE_SITES]={7,6,8};
-static const unsigned char dialogue_signatures[KNACK_DIALOGUE_SITES][8]={
-    {0xc4,0xc1,0x7a,0x10,0x54,0x8f,0x68},
-    {0xc5,0xfa,0x10,0x54,0x8b,0x68},
-    {0xc5,0xfa,0x10,0x0d,0xe2,0xe8,0x1b,0x00}
-};
+/* The two evaluators, from the category load to the end of their second setter call. The
+ * displacements that differ between builds are masked in dialogue_evaluator_at. */
+static const unsigned char dialogue_evaluators[2][79]={{
+    0xc4,0xc1,0x7a,0x10,0x54,0x8f,0x68,0xeb,0x08,0xc5,0xfa,0x10,0x15,0x90,0x22,0x72,
+    0x00,0xc5,0xf2,0x59,0xca,0xc5,0xfa,0x59,0xc1,0x48,0x8d,0x75,0xd0,0xc5,0xfa,0x11,
+    0x45,0xcc,0x0f,0xbe,0x7c,0x18,0x16,0xe8,0xa5,0x86,0x56,0x00,0xc5,0xfa,0x10,0x45,
+    0xd4,0xc5,0xfa,0x10,0x4d,0xcc,0xc5,0xf8,0x2e,0xc1,0xc5,0xf8,0x28,0xc1,0x75,0x02,
+    0x7b,0x0d,0x49,0x8b,0x07,0x0f,0xbe,0x7c,0x18,0x16,0xe8,0x02,0x84,0x56,0x00},{
+    0xc5,0xfa,0x10,0x54,0x8b,0x68,0xc5,0xf2,0x59,0xca,0xc5,0xfa,0x59,0xc1,0x48,0x8d,
+    0x75,0xc0,0xc5,0xfa,0x11,0x45,0xb0,0x42,0x0f,0xbe,0x7c,0x20,0x16,0xe8,0xef,0x7e,
+    0x56,0x00,0xc5,0xfa,0x10,0x45,0xc4,0xc5,0xfa,0x10,0x4d,0xb0,0xc5,0xd0,0x57,0xed,
+    0xc5,0xf8,0x2e,0xc1,0xc5,0xf8,0x28,0xc1,0x75,0x02,0x7b,0x12,0x48,0x8b,0x03,0x42,
+    0x0f,0xbe,0x7c,0x20,0x16,0xe8,0x47,0x7c,0x56,0x00}};
+static const uint8_t dialogue_evaluator_lengths[2]={79,74};
 
-static inline int dialogue_profile_matches(const char *serial,const char *version) {
-    return serial && version && !strcmp(serial,"CUSA08014") &&
-        (!strcmp(version,"01.00") || !strcmp(version,"01.01"));
+typedef struct DialogueSites {
+    uint64_t site[KNACK_DIALOGUE_SITES]; /* two category loads, then the setter's cap load */
+    uint64_t returns[2];                 /* where the two setter calls return */
+} DialogueSites;
+
+static inline int64_t dialogue_target(const unsigned char *bytes,uint64_t displacement_at) {
+    int32_t relative; memcpy(&relative,bytes+displacement_at,4);
+    return (int64_t)displacement_at+4+relative;
 }
-static inline int dialogue_signature_matches(const unsigned char *bytes,size_t length,unsigned site) {
-    return site<KNACK_DIALOGUE_SITES && bytes && length>=dialogue_lengths[site] &&
-           !memcmp(bytes,dialogue_signatures[site],dialogue_lengths[site]);
+static inline int dialogue_evaluator_at(const unsigned char *bytes,unsigned which) {
+    static const uint8_t masked[2][3]={{13,40,75},{30,30,70}};
+    const unsigned char *want=dialogue_evaluators[which];
+    unsigned at=0;
+    for (unsigned i=0;i<3;++i) {
+        if (masked[which][i]>at && memcmp(bytes+at,want+at,masked[which][i]-at)) return 0;
+        at=masked[which][i]+4u;
+    }
+    return !memcmp(bytes+at,want+at,dialogue_evaluator_lengths[which]-at);
 }
-static inline int dialogue_image_matches(const unsigned char *bytes,uint64_t length) {
+/* Find the voice code wherever a build has it. 0 unless each evaluator appears exactly once and
+ * both call the same setter, with the frame the clamp stub reads and a 1.0 cap. */
+static inline int dialogue_find(const unsigned char *bytes,uint64_t length,DialogueSites *out) {
     static const unsigned char prologue[]={0x55,0x48,0x89,0xe5,0x41,0x57,0x41,0x56,
                                          0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x28};
-    static const unsigned char calls[2][5]={{0xe8,0x02,0x84,0x56,0x00},
-                                          {0xe8,0x47,0x7c,0x56,0x00}};
-    if (!bytes || length<UINT64_C(0xb28336)) return 0;
-    for (unsigned i=0;i<KNACK_DIALOGUE_SITES;++i)
-        if (!dialogue_signature_matches(bytes+dialogue_sites[i],
-                                        (size_t)(length-dialogue_sites[i]),i)) return 0;
-    /* The clamp stub reads the setter's saved R15/R12/RBX and return address.
-     * Validate that stack layout and both return-site identities as well. */
-    return !memcmp(bytes+0xb281c0,prologue,sizeof(prologue)) &&
-           !memcmp(bytes+0x5bfdb9,calls[0],5) && !memcmp(bytes+0x5c0574,calls[1],5);
+    static const unsigned char cap[]={0xc5,0xfa,0x10,0x0d};
+    static const unsigned char after_cap[]={0x44,0x89,0xf0,0x44,0x89,0xf1,0x48,0x8d,0x04,0x80,
+                                          0xc5,0xf2,0x5d,0xd0};
+    const uint64_t cap_offset=0x16e;
+    unsigned count[2]={0,0};
+    if (!bytes || !out || length<sizeof(dialogue_evaluators[0])) return 0;
+    for (uint64_t at=0;at<=length-sizeof(dialogue_evaluators[0]);++at)
+        for (unsigned i=0;i<2;++i)
+            if (bytes[at]==dialogue_evaluators[i][0] && dialogue_evaluator_at(bytes+at,i)) {
+                out->site[i]=at; ++count[i];
+            }
+    if (count[0]!=1 || count[1]!=1) return 0;
+    for (unsigned i=0;i<2;++i) out->returns[i]=out->site[i]+dialogue_evaluator_lengths[i];
+    const int64_t setter=dialogue_target(bytes,out->returns[0]-4);
+    if (setter<0 || setter!=dialogue_target(bytes,out->returns[1]-4) || (uint64_t)setter>length ||
+        length-(uint64_t)setter<cap_offset+8+sizeof(after_cap) ||
+        memcmp(bytes+setter,prologue,sizeof(prologue))) return 0;
+    out->site[2]=(uint64_t)setter+cap_offset;
+    if (memcmp(bytes+out->site[2],cap,sizeof(cap)) ||
+        memcmp(bytes+out->site[2]+8,after_cap,sizeof(after_cap))) return 0;
+    const int64_t value=dialogue_target(bytes,out->site[2]+4);
+    float one;
+    if (value<0 || (uint64_t)value>length-4) return 0;
+    memcpy(&one,bytes+value,4);
+    return one==1.0f;
 }
 static inline int dialogue_jump_bytes(uintptr_t site,uintptr_t target,unsigned length,
                                       unsigned char out[8]) {
@@ -72,7 +108,7 @@ static inline size_t dialogue_load_stub(unsigned char *out,size_t capacity,unsig
         0x9d,                         /* popfq */
         0xff,0x25,0,0,0,0             /* jmp [rip] */
     };
-    memcpy(out,dialogue_signatures[site],n); memcpy(out+n,suffix,sizeof(suffix));
+    memcpy(out,dialogue_evaluators[site],n); memcpy(out+n,suffix,sizeof(suffix));
     memcpy(out+n+21,&return_address,8);
     float gain=KNACK_DIALOGUE_GAIN; memcpy(out+n+29,&gain,4); return n+33u;
 }

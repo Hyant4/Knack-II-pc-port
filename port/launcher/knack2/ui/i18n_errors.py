@@ -11,9 +11,9 @@ from .i18n_errors_zh import CHINESE_ERRORS
 # Source Portuguese, English, Russian. Named fields are opaque except for the
 # explicitly nested diagnostic fields listed in NESTED_FIELDS below.
 ERROR_MESSAGES = [
-    ('Dump ainda não validado pelo desenvolvedor. A execução é experimental e pode apresentar falhas.',
-     'The developer has not validated this dump. It will run in experimental mode and may have issues.',
-     'Разработчик ещё не проверил этот дамп. Игра запустится в экспериментальном режиме и может работать с ошибками.'),
+    ('Este dump não foi validado nem testado pelo desenvolvedor. Use por sua conta e risco: podem ocorrer problemas, sem garantia de suporte.',
+     'The developer has not validated or tested this dump. Use it at your own risk: problems may occur and support is not guaranteed.',
+     'Разработчик не проверял и не тестировал этот дамп. Используйте его на свой страх и риск: возможны проблемы, поддержка не гарантируется.'),
     ('Atualize o runtime para executar dumps ainda não validados.',
      'Update the runtime to start unverified dumps.',
      'Обновите среду выполнения для запуска непроверенных дампов.'),

@@ -45,7 +45,18 @@ static float camera_seed(unsigned char* image, int width, int height) {
     return aspect;
 }
 
-int main(void) {
+int main(int argc,char **argv) {
+    if (argc==4) { /* <image file> <offset> <US|EU>: the search agrees with the known addresses */
+        FILE *file=fopen(argv[1],"rb"); CHECK(file);
+        fseek(file,0,SEEK_END); const long bytes=ftell(file)-strtol(argv[2],NULL,0);
+        unsigned char *real=malloc((size_t)bytes); CHECK(real);
+        fseek(file,strtol(argv[2],NULL,0),SEEK_SET); CHECK(fread(real,1,(size_t)bytes,file)==(size_t)bytes);
+        const KnackWideSite *got=knack_wide_find(real,(uint64_t)bytes), *want=argv[3][0]=='U'?knack_wide_us:knack_wide_eu;
+        CHECK(got && !memcmp(got,want,sizeof(knack_wide_us)));
+        CHECK(knack_wide_camera_site(got)->start==knack_wide_camera_site(want)->start);
+        printf("ultrawide camera %llx\n",(unsigned long long)knack_wide_camera_site(got)->start);
+        return 0;
+    }
     const size_t size=0xcf0000;
 #ifdef _WIN32
     unsigned char *image=VirtualAlloc(NULL,size,MEM_RESERVE|MEM_COMMIT,PAGE_EXECUTE_READWRITE);
@@ -115,6 +126,26 @@ int main(void) {
         CHECK(!knack_wide_apply(image,size,sites,INFINITY));
         CHECK(!knack_wide_apply(image,size,sites,KNACK_WIDE_NATIVE));
         CHECK(!knack_wide_apply(image,size,sites,4.0f));
+    }
+    { /* The same code at other addresses. */
+        memset(image,0,size);
+        CHECK(!knack_wide_find(image,size));
+        for (unsigned i=0;i<4;++i) {
+            const uint64_t code=0x1000*(i+1), constant=0x80000+16*i;
+            const int32_t displacement=(int32_t)(constant-code-8);
+            const uint32_t bits=0x3fe38e39;
+            memcpy(image+code,knack_wide_us[i].signature,4);
+            memcpy(image+code+4,&displacement,4);
+            CHECK(!knack_wide_find(image,size)); /* incomplete */
+            memcpy(image+constant,&bits,4);
+        }
+        CHECK(!knack_wide_find(image,size)); /* no camera */
+        memcpy(image+0x9000,knack_wide_camera_signature,sizeof(knack_wide_camera_signature));
+        const KnackWideSite *got=knack_wide_find(image,size);
+        CHECK(got && got[3].constant==0x80030 && knack_wide_apply(image,size,got,21.0f/9.0f)==4);
+        memcpy(image+0x9000,knack_wide_camera_signature,sizeof(knack_wide_camera_signature));
+        memcpy(image+0xa000,knack_wide_camera_signature,sizeof(knack_wide_camera_signature));
+        CHECK(!knack_wide_find(image,size)); /* ambiguous (constants also gone) */
     }
     CHECK(!knack_wide_profile(NULL,"01.01"));
     CHECK(!knack_wide_profile("CUSA08014","01.02"));

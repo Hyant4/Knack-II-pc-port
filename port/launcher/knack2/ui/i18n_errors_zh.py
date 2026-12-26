@@ -2,7 +2,7 @@
 """Simplified Chinese translations for the Knack II launcher."""
 
 CHINESE_ERRORS = {
-    'Dump ainda não validado pelo desenvolvedor. A execução é experimental e pode apresentar falhas.': '开发者尚未验证此游戏转储。游戏将以实验模式运行，可能出现问题。',
+    'Este dump não foi validado nem testado pelo desenvolvedor. Use por sua conta e risco: podem ocorrer problemas, sem garantia de suporte.': '开发者未验证或测试此游戏转储。使用风险自负：可能出现问题，且不保证提供支持。',
     'Atualize o runtime para executar dumps ainda não validados.': '请更新运行时，以启动未经验证的游戏转储。',
     'Os metadados não identificam um dump de Knack II.': '元数据无法确认这是 Knack II 的游戏转储。',
     'Executável excede o limite de 512 MiB.': '可执行文件超过 512 MiB 的限制。',

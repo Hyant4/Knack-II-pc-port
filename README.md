@@ -52,7 +52,7 @@ See the [v0.18 release](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/
 
 **Need to extract your own PKG?** Use **Installation → Extract base game (.pkg)**. The files are extracted **beside the selected PKG**, without overwriting an existing installation. **Installation → Install update (.pkg)** includes version/region checks and update backup/restore. See the [PKG extraction guide](docs/EXTRACAO_PKG_BASE.md) (Portuguese).
 
-After the first setup, **`Play Knack II.exe`** can launch using saved preferences while retaining installation validation. For a shortcut, Steam or another frontend, `"Knack II.exe" --play` does the same; on Linux, pass `--play` to the AppImage. The launcher window still opens to check the game files.
+After the first setup, **`Play Knack II.exe`** can launch using saved preferences while retaining installation validation. For a shortcut, Steam or another frontend, `"Knack II.exe" --play` does the same; on Linux, pass `--play` to the AppImage. The launcher stays hidden and closes with the game; its window only appears when something needs your attention, such as the first setup or an error.
 
 The keyboard works without a controller; keys are listed in **Settings → Controls**. The mouse is off by default: enable **Mouse on right stick** there. It sends right-stick input, which may trigger dodges; it is not a free camera.
 
@@ -79,7 +79,7 @@ See the [Linux development guide](docs/DESENVOLVIMENTO_LINUX.md) and [AppImage n
 | US | `CUSA08014` | `01.01` | Supported |
 | Europe | `CUSA07670` | `01.01` | Supported |
 
-**Europe 01.00 is outside the supported profiles.** In the listed profiles, executables with unknown hashes can be launched manually after structural checks and an unverified-version warning. See the [validation policy](docs/VALIDACAO_DE_VERSOES.md). Do not mix updates from different regions. All builds require a GPU driver supporting **Vulkan 1.3+**.
+**Europe 01.00 is outside the supported profiles.** In the listed profiles, executables with unknown hashes can be launched after structural checks and an unverified-version warning. See the [validation policy](docs/VALIDACAO_DE_VERSOES.md). Do not mix updates from different regions. All builds require a GPU driver supporting **Vulkan 1.3+**.
 
 For details, see [regional compatibility and validation evidence](docs/COMPATIBILIDADE_REGIONAL.md).
 

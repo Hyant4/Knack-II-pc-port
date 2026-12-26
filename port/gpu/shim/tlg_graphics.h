@@ -38,7 +38,9 @@ inline constexpr std::array<std::string_view, 4> AspectKeys = {"auto", "16:9", "
 inline bool KnackProfile(const char* value) {
     return value && (std::string_view(value)=="CUSA08014-01.00" ||
                      std::string_view(value)=="CUSA08014-01.01" ||
-                     std::string_view(value)=="CUSA07670-01.01");
+                     std::string_view(value)=="CUSA07670-01.01" ||
+                     std::string_view(value)=="CUSA08096-01.01" ||
+                     std::string_view(value)=="unverified"); // any dump the developer has not tested
 }
 inline float RequestedAspect(int mode, int desktop_width, int desktop_height) {
     float value = mode==2 ? 21.0f/9.0f : mode==3 ? 32.0f/9.0f : NativeAspect;

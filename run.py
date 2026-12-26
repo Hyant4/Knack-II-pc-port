@@ -224,8 +224,6 @@ def runtime_environment(out, *, pad_file=None, capture_dir=None, local_users=1, 
     preset = sanitize_and_validate_key_value('preset', settings.get('preset', '0'))[1]
     internal = sanitize_and_validate_key_value('internal_resolution',
                                               settings.get('internal_resolution', 'auto'))[1]
-    if unverified:
-        antialiasing, upscaler, internal = 'native', 'off', 'auto'
     # Old launchers' title-specific overrides must not bleed into this profile.
     env = {k: v for k, v in os.environ.items()
            if k == 'TLG_TOGGLE_FILE' or not k.startswith(('TLG_', 'ISS_', 'GR2_', 'GOW3_', 'BB_'))}
