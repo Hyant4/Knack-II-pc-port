@@ -43,6 +43,19 @@ class ReadbackSettingsTests(unittest.TestCase):
                         self.assertIn(b'# keep\r\nngs2_render_mix=1\r\nunknown_gpu_option=42\r\n', ini.read_bytes())
             self.assertEqual(run.runtime_environment(root)['TLG_READBACKS'], '0')
 
+    def test_deferred_readback_needs_precise_mode_and_can_be_disabled(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {
+                'TLG_DEFERRED_READBACK': '1', 'TLG_SUBMIT_DRAWS': '7'}):
+            root = Path(temporary)
+            for ini, deferred, draws in [('', '1', '128'), ('gpu_readbacks=2\ndeferred_readback=1\n', '1', '128'),
+                                         ('deferred_readback=0\n', '0', None),
+                                         ('gpu_readbacks=1\n', None, None), ('gpu_readbacks=0\n', None, None)]:
+                with self.subTest(ini=ini):
+                    (root / 'knack2.ini').write_text(ini)
+                    env = run.runtime_environment(root)
+                    self.assertEqual(env.get('TLG_DEFERRED_READBACK'), deferred)
+                    self.assertEqual(env.get('TLG_SUBMIT_DRAWS'), draws)
+
     def test_invalid_choices_do_not_write_or_create_capture_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -189,6 +189,9 @@ bool MemoryManager::TryWriteBacking(void* address, const void* data, u64 size) {
     }
     return written;
 }
+bool MemoryManager::TryReadBacking(const void* address, void* data, u64 size) {
+    return runtime_memory_read_backing(reinterpret_cast<uintptr_t>(address), data, size) != 0;
+}
 void AddressSpace::Protect(VAddr virtual_addr, u64 size, MemoryPermission perms) {
     TlgStats::Timer timer{TlgStats::t_protect};
     const u64 pages = (size + 4095) / 4096;

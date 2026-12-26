@@ -119,6 +119,10 @@ public:
     /// Return true when a region is modified from the GPU
     [[nodiscard]] bool IsRegionGpuModified(VAddr addr, size_t size);
 
+    /// tlg: true when the GPU wrote bytes of the range itself, not only others of its pages
+    /// (IsRegionGpuModified), and guest memory doesn't have them yet. GPU-side threads.
+    [[nodiscard]] bool HasGpuWrites(VAddr addr, u64 size);
+
     /// Processes the fault buffer.
     void ProcessFaultBuffer();
 
