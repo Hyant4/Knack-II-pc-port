@@ -1,3 +1,55 @@
+# Knack II PC 0.21.0
+
+## Português
+
+**Mais desempenho**
+
+- O jogo ficou mais leve com "Precisão da GPU" em Preciso, que é o padrão. Ele não para mais tantas vezes por quadro esperando a placa de vídeo ([#48](https://github.com/Hyant4/Knack-II-pc-port/pull/48)).
+- Medido em uma RX 6650 XT, na mesma cena do capítulo 10-2, sem o limite de 60 quadros por segundo:
+
+| Resolução interna | 0.20.0 | 0.21.0 |
+|---|---|---|
+| 1080p | 84 | 120 ou mais |
+| 1440p | 75 | 106 |
+| 4K | 43 | 50 |
+
+O jogo continua limitado a 60. O ganho aparece onde a sua placa não chegava a 60.
+
+**Recomendado:** deixe "Leitura antecipada da GPU" desligada, que é o padrão. Com esta versão, ela deixa o jogo mais lento.
+
+**Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves, configurações e o cache de shaders são mantidos.
+
+**O que foi testado:** cerca de 50 minutos de jogo em um PC com Windows e RX 6650 XT, passando de fase, sem problema de imagem ou som. Ainda não testamos esta mudança em placas NVIDIA, no modo cooperativo nem com o jogo rodando no Linux. As travadas na primeira visita a cada área não mudaram. Se algo falhar, abra uma issue e anexe o log.
+
+**Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1.
+
+Nenhum jogo, firmware ou save acompanha os pacotes.
+
+## English
+
+**Better performance**
+
+- The game is lighter with "GPU accuracy" set to Precise, which is the default. It no longer stops as many times per frame to wait for the graphics card ([#48](https://github.com/Hyant4/Knack-II-pc-port/pull/48)).
+- Measured on an RX 6650 XT, in the same chapter 10-2 scene, without the 60 frames per second limit:
+
+| Internal resolution | 0.20.0 | 0.21.0 |
+|---|---|---|
+| 1080p | 84 | 120 or more |
+| 1440p | 75 | 106 |
+| 4K | 43 | 50 |
+
+The game is still limited to 60. The gain shows where your card could not reach 60.
+
+**Recommended:** keep "Early GPU readback" turned off, which is the default. In this version it makes the game slower.
+
+**To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves, settings and the shader cache are kept.
+
+**What was tested:** about 50 minutes of play on one Windows PC with an RX 6650 XT, completing a level, with no image or sound problems. We have not tested this change on NVIDIA cards, in co-op or with the game running on Linux. The freezes on the first visit to each area have not changed. If something fails, open an issue and attach the log.
+
+**Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. The package does not include the FSR 4 models; use FSR 3.1.
+
+No game, firmware or save data is included.
+
 # Knack II PC 0.20.0
 
 ## Português
