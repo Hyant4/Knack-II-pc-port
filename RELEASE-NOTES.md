@@ -1,3 +1,43 @@
+# Knack II PC 0.24.0
+
+## Português
+
+**Novo**
+
+- A opção FSR 4 agora usa o FSR 4.1 oficial da AMD no Windows ([#57](https://github.com/Hyant4/Knack-II-pc-port/pull/57)). Basta escolher FSR 4: o launcher baixa os arquivos do GitHub da AMD (35 MB), confere se são os originais e guarda. Isso acontece uma vez só. Sem internet, o jogo usa o FSR 4 anterior.
+- A AMD oferece o FSR 4.1 para as placas RX 6000, 7000 e 9000, com driver recente. Ele melhora a imagem, mas pode reduzir bastante o FPS. Se você quer desempenho, use o FSR 3.1 ou deixe desligado.
+
+**Corrigido**
+
+- A física dos objetos soltos ficou fluida ([#58](https://github.com/Hyant4/Knack-II-pc-port/pull/58)). As relíquias que caem do Knack se moviam em um ritmo bem menor que o da tela e pareciam travadas, mesmo com o jogo a 60 FPS ou mais. Em 1440p e 4K, agora elas acompanham mais de 90% do FPS da tela. Com a placa de vídeo no limite, isso custa cerca de 2 FPS.
+
+**Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves e configurações são mantidos. Quem vem da 0.22.0 ou anterior terá o cache de shaders refeito uma vez, então podem ocorrer pequenas travadas no começo.
+
+**O que foi testado:** em um PC com Windows e RX 6650 XT, com a edição americana. Medimos a física em uma única fase, em 1440p e 4K. Em 1080p sem limite de FPS, os objetos ainda podem ficar abaixo do ritmo da tela. Ainda não testamos o FSR 4.1 nas RX 7000 e 9000, placas NVIDIA, sessões longas nem o jogo no Linux. Se algo falhar, abra uma issue e anexe o log.
+
+**Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O FSR 4 não está disponível no pacote; use o FSR 3.1.
+
+Nenhum jogo, firmware, save ou arquivo do FSR 4.1 da AMD acompanha os pacotes.
+
+## English
+
+**New**
+
+- The FSR 4 option now uses AMD's official FSR 4.1 on Windows ([#57](https://github.com/Hyant4/Knack-II-pc-port/pull/57)). Just choose FSR 4: the launcher downloads the files from AMD's GitHub (35 MB), checks that they are the originals and keeps them. This happens only once. Without internet, the game uses the previous FSR 4.
+- AMD offers FSR 4.1 for RX 6000, 7000 and 9000 cards with a recent driver. It improves the image but can lower the frame rate a lot. If you want performance, use FSR 3.1 or leave it off.
+
+**Fixed**
+
+- The physics of loose objects is now smooth ([#58](https://github.com/Hyant4/Knack-II-pc-port/pull/58)). The relics that fall off Knack moved at a much lower rate than the screen and looked choppy, even with the game at 60 FPS or more. At 1440p and 4K they now keep up with more than 90% of the screen's frame rate. When the graphics card is at its limit, this costs about 2 FPS.
+
+**To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves and settings are kept. Coming from 0.22.0 or earlier, the shader cache is rebuilt once, so there may be small stutters at first.
+
+**What was tested:** on one Windows PC with an RX 6650 XT, with the American edition. The physics was measured in a single level, at 1440p and 4K. At 1080p with no frame rate limit, loose objects may still move below the screen's rate. We have not yet tested FSR 4.1 on RX 7000 and 9000 cards, NVIDIA cards, long sessions or the game on Linux. If something fails, open an issue and attach the log.
+
+**Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. FSR 4 is not available in the package; use FSR 3.1.
+
+No game, firmware, save data or AMD FSR 4.1 file is included.
+
 # Knack II PC 0.23.0
 
 ## Português
