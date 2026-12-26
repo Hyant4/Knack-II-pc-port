@@ -85,7 +85,7 @@ struct Values {
     std::atomic<int> aspect_ratio{0}; ///< startup only: auto, 16:9, 21:9, 32:9
     std::atomic<float> requested_aspect{16.0f/9.0f}, active_aspect{16.0f/9.0f};
     std::atomic<bool> vsync{true};
-    std::atomic<int> fps_limit{0};
+    std::atomic<int> fps_limit{60};
     /// Off by default (2026-10-16): a draw whose pipeline was still compiling was skipped, and the
     /// object vanished for a frame (grey flashes when the camera turns). Measured in the city with the
     /// first-run cache: 0 skipped draws against 85, same FPS, better worst frame (67 ms against 117).

@@ -153,6 +153,7 @@ CHINESE = {
     'Sem bordas': '无边框',
     'Tela cheia': '全屏',
     'Limite de FPS': '帧率上限',
+    'Acima de 60, o movimento fica mais suave sem acelerar o jogo. Exige mais da placa de vídeo e aparece em monitores acima de 60 Hz.': '高于 60 帧会让画面更流畅，且不会加快游戏速度。对显卡要求更高，需要刷新率高于 60 Hz 的显示器才能看出效果。',
     'Sem limite': '无限制',
     'FSR1 espacial': '空间 FSR1',
     'Nitidez RCAS': 'RCAS 锐化',

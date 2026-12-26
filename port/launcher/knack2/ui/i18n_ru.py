@@ -154,6 +154,7 @@ RUSSIAN = {
     'Sem bordas': 'Без рамки',
     'Tela cheia': 'Полноэкранный',
     'Limite de FPS': 'Ограничение FPS',
+    'Acima de 60, o movimento fica mais suave sem acelerar o jogo. Exige mais da placa de vídeo e aparece em monitores acima de 60 Hz.': 'Выше 60 FPS движение плавнее, не ускоряя игру. Сильнее нагружает видеокарту и заметно на мониторах с частотой выше 60 Гц.',
     'Sem limite': 'Без ограничений',
     'FSR1 espacial': 'Пространственный FSR 1',
     'Nitidez RCAS': 'Резкость RCAS',

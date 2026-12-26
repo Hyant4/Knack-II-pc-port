@@ -253,6 +253,10 @@ MESSAGES = {
     'Sem bordas': ['Borderless', 'Sin bordes', 'Sans bordure'],
     'Tela cheia': ['Fullscreen', 'Pantalla completa', 'Plein écran'],
     'Limite de FPS': ['Frame rate limit', 'Límite de FPS', 'Limite d’images par seconde'],
+    'Acima de 60, o movimento fica mais suave sem acelerar o jogo. Exige mais da placa de vídeo e aparece em monitores acima de 60 Hz.': [
+        'Above 60 FPS makes motion smoother without speeding the game up. It asks more of the graphics card and shows on displays above 60 Hz.',
+        'Por encima de 60, el movimiento es más fluido sin acelerar el juego. Exige más a la tarjeta gráfica y se nota en monitores de más de 60 Hz.',
+        'Au-dessus de 60, les mouvements sont plus fluides sans accélérer le jeu. Cela sollicite davantage la carte graphique et se voit sur les écrans de plus de 60 Hz.'],
     'Sem limite': ['Unlimited', 'Sin límite', 'Sans limite'],
     'FSR1 espacial': ['Spatial FSR1', 'FSR1 espacial', 'FSR1 spatial'],
     'Nitidez RCAS': ['RCAS sharpening', 'Nitidez RCAS', 'Netteté RCAS'],

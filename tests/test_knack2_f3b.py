@@ -274,11 +274,20 @@ class F3BTests(unittest.TestCase):
         control = self.window.findChild(QObject, 'fpsLimit')
         saved = control.property('currentIndex')
         with patch.object(config, 'validate_graphics_settings', side_effect=ValueError('recusado')):
-            control.setProperty('currentIndex', 3)
-            QMetaObject.invokeMethod(control, 'activated', Q_ARG(int, 3))
+            control.setProperty('currentIndex', 2)
+            QMetaObject.invokeMethod(control, 'activated', Q_ARG(int, 2))
             self.pump()
-        self.assertEqual(self.backend.settings['fps_limit'], ['0', '30', '60', '120', '240'][saved])
+        self.assertEqual(self.backend.settings['fps_limit'], ['30', '60', '120', '0'][saved])
         self.assertEqual(control.property('currentIndex'), saved)
+
+    def test_saved_fps_limits_select_their_choice(self):
+        self.window.setProperty('page', 1)
+        self.pump()
+        control = self.window.findChild(QObject, 'fpsLimit')
+        for value, index in (('30', 0), ('60', 1), ('120', 2), ('240', 2), ('0', 3)):
+            self.backend.setSetting('fps_limit', value)
+            self.pump()
+            self.assertEqual(control.property('currentIndex'), index, value)
 
     def test_gpu_precision_ui_persistence_and_child_environment(self):
         self.window.setProperty('page', 1)
