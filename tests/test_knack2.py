@@ -92,6 +92,9 @@ class KnackTests(unittest.TestCase):
                 parse.assert_called_once_with(folder / run.NGS2_MODULE)
         with patch.dict(os.environ, {'TLG_NGS2': 'native'}):
             self.assertNotIn('TLG_NGS2', run.runtime_environment(self.root))
+        with patch.object(run.sys, 'platform', 'win32'), patch.dict(os.environ, {'TLG_FSR4_AMD_DIR': 'C:/outra'}):
+            self.assertEqual(run.runtime_environment(self.root)['TLG_FSR4_AMD_DIR'],
+                             str(run.application_data_root() / 'fsr4_amd'))
         self.assertEqual(run.runtime_environment(self.root, ngs2=True)['TLG_NGS2'], 'native')
 
     def test_firmware_ngs2_is_opt_in(self):

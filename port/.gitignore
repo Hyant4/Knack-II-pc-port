@@ -14,6 +14,7 @@ last_run.log
 dist/
 packaging/runtime-paths.nix
 fsr4_411/
+fsr4_amd/
 vkd3d-proton.cache
 tools/fsr4cap/*.exe
 perf.data

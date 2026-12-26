@@ -16,6 +16,13 @@ TOOLCHAIN = Path(os.environ.get('MSYS2_ROOT') or
 COMPILER = TOOLCHAIN / 'bin/clang++.exe'
 
 
+def setUpModule():
+    # Picking FSR 4 must not download anything here.
+    stub = unittest.mock.patch('port.launcher.knack2.fsr4_amd.missing', return_value=[])
+    stub.start()
+    unittest.addModuleCleanup(stub.stop)
+
+
 class WindowConfigTests(unittest.TestCase):
     def test_presets_roundtrip_preserves_native_options_and_line_endings(self):
         with tempfile.TemporaryDirectory() as temporary:

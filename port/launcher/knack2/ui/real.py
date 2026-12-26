@@ -14,7 +14,7 @@ from ..validator import default_profile_path, validate_knack2_dump, UNVERIFIED_W
 from PySide6.QtCore import Property, QTimer, Signal, Slot, QUrl, Qt
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 
-from .. import config, pkg_update
+from .. import config, fsr4_amd, pkg_update
 from ..gpu_presets import matching_gpu_preset, gpu_settings_for_preset, RX580_PRESET
 from ..gtx1060_diagnostics import PRESET as GTX1060_PRESET, validate_mode as validate_gtx1060_mode
 from ..runner import KnackRunner, RunnerState
@@ -59,6 +59,7 @@ class RealBackend(Backend):
     closeReady = Signal()
     _stateTokenArrived = Signal(str, object, str, str)
     _gpuDevicesArrived = Signal(object)
+    _fsr4Arrived = Signal(str)
 
     def __init__(self, *, data_dir=None, session_factory=KnackRunner, auto_play=False,
                  experimental_build=False, initial_language=None, initial_ui_language=None, **kwargs):
@@ -78,6 +79,8 @@ class RealBackend(Backend):
             self.workspace /= 'experimental-build'
             self._installation += ' · Experimental'
         self._session_factory = session_factory
+        self._fsr4_thread = None
+        self._fsr4Arrived.connect(self._fsr4_finished)
         self._players = 1
         self._available_languages = ()
         self._operation = None
@@ -400,6 +403,38 @@ class RealBackend(Backend):
         if token == self._generation:
             self.post_log(source, line)
 
+    @Slot(str, 'QVariant')
+    def setSetting(self, key, value):
+        super().setSetting(key, value)
+        if key == 'upscaler':
+            self._prepare_fsr4()
+
+    def _prepare_fsr4(self):
+        """Fetch AMD's official FSR 4 once; until then the game uses the built-in version."""
+        if (self._closed or self._settings['upscaler'] != 'fsr4' or not fsr4_amd.missing() or
+                (self._fsr4_thread and self._fsr4_thread.is_alive())):
+            return
+
+        def work():
+            try:
+                fsr4_amd.install()
+                error = ''
+            except (OSError, ValueError) as exc:
+                error = str(exc) or type(exc).__name__
+            if not self._closed:
+                self._fsr4Arrived.emit(error)
+        self._notice('Baixando o FSR 4 oficial da AMD (35 MB)…')
+        self._fsr4_thread = threading.Thread(target=work, name='fsr4-amd', daemon=True)
+        self._fsr4_thread.start()
+
+    @Slot(str)
+    def _fsr4_finished(self, error):
+        if error:
+            self._notice('FSR 4 oficial não baixado; o jogo usa a versão integrada.', True)
+            self.post_log('launcher', 'FSR 4: ' + error)
+        else:
+            self._notice('FSR 4 oficial da AMD pronto. Vale a partir da próxima partida.')
+
     @Slot()
     def loadGpuDevices(self):
         def work():
@@ -530,6 +565,7 @@ class RealBackend(Backend):
             return
         self._session_settings = (settings_file, written)
         self.clearLogs()
+        self._prepare_fsr4()
         self._stop_requested = False
         self._stop_completed = False
         self._generation = token

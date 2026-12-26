@@ -127,6 +127,7 @@ struct Values {
     std::atomic<int> live_resolution{0};
     /// Why FSR 4 cannot run (assets, device features), or null. Set by the renderer.
     std::atomic<const char*> fsr4_problem{nullptr};
+    std::atomic<bool> fsr4_official{false}; ///< AMD's DLLs run FSR 4, not the v07 model
     std::atomic<bool> fsr4_supported{false}, fsr411_supported{false};
     /// DLSS (tlg_dlss.dll, NVIDIA RTX) is ready, or why not (null before the device exists).
     std::atomic<bool> dlss_supported{false};

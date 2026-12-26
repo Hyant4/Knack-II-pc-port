@@ -272,6 +272,20 @@ e otimização. Modelos nesta tarefa vieram de Q2RTX, revisão fixa
 `ae8d628fae208813172446d1e49ed94150b04658`, com tamanho e Git blob conferidos antes
 do uso. Nenhum submódulo ou arquivo de licença do repositório foi alterado.
 
+### FSR 4 oficial da AMD (opcional, só Windows)
+
+Com as DLLs oficiais instaladas, a opção FSR 4 usa a versão da AMD em vez do modelo v07.
+O FSR SDK 2.4 traz o FSR 4.1.2 para Vulkan em placas RX 6000, 7000 e 9000 e pede o driver
+Adrenalin 26.10.1 ou mais novo. Basta escolher FSR 4 no launcher: ele baixa as duas DLLs
+(35 MB) do [repositório da AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/v2.4.0/Kits/FidelityFX/signedbin),
+confere o SHA-256 e as guarda em `%LOCALAPPDATA%\KnackII-PC\fsr4_amd`. A versão oficial vale a
+partir da partida seguinte, e o menu do jogo (Insert) mostra "versão oficial da AMD".
+
+Sem as DLLs, ou se a placa não tiver FSR 4 nelas, o v07 continua em uso. As DLLs têm licença
+própria da AMD e não acompanham o projeto. FSR 4 é uma opção de imagem: numa RX 6650 XT, fora
+do jogo, o 4.1.2 custou 6,5 ms em 1080p, 11,1 ms em 1440p e 24,2 ms em 4K, contra 0,9, 1,7 e
+3,2 ms do FSR 3.1. RX 7000 e RX 9000 ainda não foram testadas.
+
 ### Preparação corrigida para Windows
 
 A investigação posterior à 0.12 isolou uma regressão nas variantes que passavam

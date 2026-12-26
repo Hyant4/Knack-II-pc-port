@@ -205,7 +205,7 @@ Item {
                         Choice {
                             objectName: "temporalUpscaler"
                             label: qsTr("FSR temporal")
-                            hint: qsTr("FSR temporal processa a cena antes da interface. FSR 4 requer modelos locais e GPU compatível; usa FSR 3.1 se indisponível.")
+                            hint: qsTr("FSR temporal processa a cena antes da interface. FSR 4 prioriza a imagem e pode reduzir o FPS; em GPU sem suporte, usa FSR 3.1.")
                             enabled: backend.settings.antialiasing !== "off"
                             model: [qsTr("Desligado"), "FSR 3.1", "FSR 4"]
                             selectedIndex: ["off", "fsr3", "fsr4"].indexOf(backend.settings.upscaler)
@@ -215,7 +215,7 @@ Item {
                             objectName: "temporalPreset"
                             readonly property bool upscaling: backend.settings.upscaler !== "off"
                             label: upscaling ? qsTr("Qualidade do FSR temporal") : qsTr("Suavização (próxima sessão)")
-                            hint: upscaling ? qsTr("FSR temporal processa a cena antes da interface. FSR 4 requer modelos locais e GPU compatível; usa FSR 3.1 se indisponível.")
+                            hint: upscaling ? qsTr("FSR temporal processa a cena antes da interface. FSR 4 prioriza a imagem e pode reduzir o FPS; em GPU sem suporte, usa FSR 3.1.")
                                 : qsTr("Desligado remove o AA temporal nativo e seu jitter. Exige reiniciar, resolução interna 1080p ou maior e FSR temporal desligado. FSR1 e nitidez continuam independentes.")
                             enabled: upscaling ? backend.settings.internal_resolution === "auto"
                                 : ["auto", "1920x1080", "2560x1440", "3840x2160"].indexOf(backend.settings.internal_resolution) >= 0

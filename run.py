@@ -23,7 +23,7 @@ import link_modules
 import content_profile
 from port.launcher.knack2.languages import BY_CODE, discover_languages, language_environment
 from port.launcher.knack2.identity import game_identity_environment, runtime_path
-from port.launcher.knack2.storage import user_data_lock
+from port.launcher.knack2.storage import application_data_root, user_data_lock
 from port.launcher.knack2.gtx1060_diagnostics import MODES as GTX1060_MODES, create_environment as gtx1060_environment
 from port.launcher.knack2.gtx1060_diagnostics import require_capture_runtime
 from port.launcher.knack2.config import (load_knack2_ini, sanitize_and_validate_key_value,
@@ -244,6 +244,8 @@ def runtime_environment(out, *, pad_file=None, capture_dir=None, local_users=1, 
                TLG_CONFIG=str(config_file if config_file is not None else out / 'knack2.ini'),
                TLG_RED_ZONE_REWRITE='1' if sys.platform == 'win32' else '0',
                TLG_FREEZE_REPORT_SECONDS='10', TLG_GPU_LOG='info', TLG_VERBOSE_LOG='1')
+    if sys.platform == 'win32':  # AMD's official FSR 4 DLLs, fetched by the launcher
+        env['TLG_FSR4_AMD_DIR'] = str(application_data_root() / 'fsr4_amd')
     # Native framebuffer storage is allocated from the game's fixed graphics pool.
     # Match its guarded reserve increase with the runtime's existing direct-memory capacity.
     if internal in ('2560x1440', '3840x2160'):

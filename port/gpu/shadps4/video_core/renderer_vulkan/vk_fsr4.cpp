@@ -18,6 +18,7 @@
 #include "tlg_settings.h"
 #include "tlg_threads.h"
 #include "video_core/renderer_vulkan/fsr411/fsr411.h"
+#include "video_core/renderer_vulkan/vk_fsr4_amd.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 
@@ -75,6 +76,9 @@ struct Fsr4Upscaler::Impl {
     std::unique_ptr<Fsr411::Upscaler> fsr411;
     std::deque<u64> fsr411_ticks; ///< scheduler ticks of its recent frames (constant ring)
     std::string fsr411_described;
+    // AMD's official DLLs, preferred over v07 when the player installed them.
+    std::unique_ptr<Fsr4Amd> amd;
+    std::deque<u64> amd_ticks; ///< scheduler ticks of its recent frames
 
     Impl(const Instance& instance_, Scheduler& scheduler_)
         : instance{instance_}, scheduler{scheduler_} {}
@@ -86,13 +90,18 @@ struct Fsr4Upscaler::Impl {
     /// `recording`: called while a frame's command buffer is being recorded; it is left open
     /// (Finish() would submit it under the caller).
     void Destroy(bool recording = false) {
-        if (!backend_ok && !context_ok) {
+        if (!backend_ok && !context_ok && !amd) {
             return;
         }
         if (recording) {
             scheduler.WaitSubmitted();
         } else {
             scheduler.Finish();
+        }
+        if (amd) {
+            amd.reset();
+            amd_ticks.clear();
+            context_ok = false;
         }
         if (context_ok) {
             ffxFsr4V07DestroyContext(&context, nullptr);
@@ -115,7 +124,28 @@ struct Fsr4Upscaler::Impl {
         fatal |= permanent;
     }
 
-    bool CreateBackend(int preset, u32 ow, u32 oh) {
+    bool NeedsBackend(int preset, const Frame& f) const {
+        return !context_ok || preset != model || f.output.width != out_width ||
+               f.output.height != out_height ||
+               (amd && !amd->Matches(f.render_width, f.render_height));
+    }
+
+    bool CreateBackend(int preset, u32 rw, u32 rh, u32 ow, u32 oh) {
+        if (Fsr4Amd::Present()) {
+            std::string reason;
+            amd = Fsr4Amd::Create(instance.GetPhysicalDevice(), instance.GetDevice(), rw, rh, ow, oh,
+                                  reason);
+            if (amd) {
+                context_ok = true;
+                model = preset;
+                out_width = ow;
+                out_height = oh;
+                std::printf("Upscaler: AMD FSR %s, %ux%u -> %ux%u\n", amd->Version().c_str(), rw, rh,
+                            ow, oh);
+                return true;
+            }
+            std::printf("Upscaler: official FSR 4 unavailable: %s; using v07\n", reason.c_str());
+        }
         FfxFsr4V07AssetSet assets{};
         if (!ffxFsr4V07BuildAssetSet(ModelPreset(preset), ow, oh, &assets)) {
             Fail("output size is not supported by the v07 model", true);
@@ -291,14 +321,31 @@ struct Fsr4Upscaler::Impl {
             return false;
         }
         const int preset = std::clamp(f.preset, 0, 4);
-        if (!context_ok || preset != model || f.output.width != out_width ||
-            f.output.height != out_height) {
+        if (NeedsBackend(preset, f)) {
             Destroy(true);
-            if (!CreateBackend(preset, f.output.width, f.output.height)) {
+            if (!CreateBackend(preset, f.render_width, f.render_height, f.output.width,
+                               f.output.height)) {
                 Destroy(true);
                 return false;
             }
         }
+        if (amd) {
+            while (amd_ticks.size() >= Fsr4Amd::FramesInFlight) {
+                scheduler.Wait(amd_ticks.front());
+                amd_ticks.pop_front();
+            }
+            std::string reason;
+            const bool ok = amd->Record(f, reason);
+            amd_ticks.push_back(scheduler.CurrentTick());
+            if (!ok) {
+                Fail(reason, true);
+                return false;
+            }
+            TlgSettings::Get().fsr4_official = true;
+            problem.clear();
+            return true;
+        }
+        TlgSettings::Get().fsr4_official = false;
         Retire();
         const u64 frame_id = next_frame_id++;
         VkResult begin = ffxFsr4VkBeginFrame(&backend, frame_id);
@@ -421,18 +468,18 @@ bool Fsr4Upscaler::Record(const Frame& frame) {
             std::printf("Upscaler: FSR 4 background preparation complete\n");
         }
         const int model = std::clamp(frame.preset, 0, 4);
-        if (!impl->context_ok || impl->model != model || impl->out_width != frame.output.width ||
-            impl->out_height != frame.output.height) {
+        if (impl->NeedsBackend(model, frame)) {
             preparation = std::make_unique<Preparation>();
             preparation->state = std::make_unique<Impl>(impl->instance, impl->scheduler);
             Impl* state = preparation->state.get();
+            const u32 rw = frame.render_width, rh = frame.render_height;
             const u32 w = frame.output.width, h = frame.output.height;
             try {
-                preparation->result = std::async(std::launch::async, [state, model, w, h] {
+                preparation->result = std::async(std::launch::async, [state, model, rw, rh, w, h] {
                     TlgThreads::MakeBackground();
                     // A fresh model only creates device resources and pipelines; it records no
                     // scheduler commands and shares no mutable backend state with the renderer.
-                    return state->CreateBackend(model, w, h);
+                    return state->CreateBackend(model, rw, rh, w, h);
                 });
             } catch (...) {
                 preparation.reset();
