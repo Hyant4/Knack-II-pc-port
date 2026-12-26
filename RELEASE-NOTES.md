@@ -4,6 +4,7 @@
 
 **Novo**
 
+- Limite de FPS: agora dá para escolher 30, 60, 120 ou "Sem limite", em Configurações > Vídeo. O padrão continua 60. Com VSync ligado, o jogo para na taxa do monitor. Acima de 60, a velocidade do jogo foi medida em uma fase, mas cutscenes, vídeos, áudio, puzzles e cooperativo não foram testados.
 - Discord Rich Presence: enquanto o jogo roda, o seu perfil mostra "Jogando Knack 2" e o tempo de sessão ([#49](https://github.com/Hyant4/Knack-II-pc-port/pull/49)). Vem ligado. Para desligar, use Configurações > Geral. Abra o Discord antes de clicar em Jogar.
 
 **Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves, configurações e o cache de shaders são mantidos.
@@ -18,6 +19,7 @@ Nenhum jogo, firmware ou save acompanha os pacotes.
 
 **New**
 
+- Frame rate limit: you can now choose 30, 60, 120 or "Unlimited", in Settings > Video. The default is still 60. With VSync on, the game stops at the monitor refresh rate. Above 60, game speed was measured in one level, but cutscenes, videos, audio, puzzles and co-op were not tested.
 - Discord Rich Presence: while the game runs, your profile shows "Playing Knack 2" and the session time ([#49](https://github.com/Hyant4/Knack-II-pc-port/pull/49)). It is on by default. To turn it off, use Settings > General. Open Discord before clicking Play.
 
 **To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves, settings and the shader cache are kept.
