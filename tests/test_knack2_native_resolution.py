@@ -30,6 +30,13 @@ class NativeResolutionTests(unittest.TestCase):
         for size in ('auto','1280x720','1600x900','1920x1080'):
             self.assertEqual(supervisor.native_resolution_arguments('game.elf',[],size),[])
 
+    def test_unverified_dump_keeps_the_chosen_graphics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config.update_knack2_ini(Path(temporary)/'knack2.ini',{'internal_resolution':'3840x2160','upscaler':'fsr3'})
+            env=supervisor.runtime_environment(Path(temporary),profile='unverified',executable_layout='unverified')
+        self.assertEqual((env['TLG_INTERNAL_RESOLUTION'],env['TLG_UPSCALER'],env['TLG_DMEM_MB']),
+                         ('3840x2160','fsr3','6592'))
+
     def test_native_image_guards(self):
         toolchain=Path(os.environ.get('MSYS2_ROOT') or Path(os.environ.get('LOCALAPPDATA',''))/'knack2-toolchain/msys64')/'clang64'
         compiler=toolchain/'bin/clang.exe'

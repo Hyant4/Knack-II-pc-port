@@ -82,6 +82,13 @@ extern "C" void tlggpu_native_resolution_enable(uint32_t width, uint32_t height)
     settings.native_height = int(height);
     settings.native_resolution_active = true;
 }
+extern "C" void tlggpu_native_resolution_unavailable(void) {
+    TlgSettings::Get().startup_internal_resolution = 0;
+    const char* lang = std::getenv("TLG_UI_LANG");
+    TlgOverlay::Notice(lang && !std::strncmp(lang, "en", 2)
+        ? "1440p/4K is not available for this unverified dump. Using 1080p."
+        : "1440p/4K indisponível para este dump não validado. Usando 1080p.", 8.0f);
+}
 extern "C" int tlggpu_native_aa_request(void) {
     const auto& s = TlgSettings::Get();
     if (!s.startup_antialiasing) return 0;

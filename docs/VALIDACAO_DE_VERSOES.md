@@ -15,20 +15,22 @@ sem perfil continuam bloqueados.
 Quando algum executável não corresponde a uma referência conhecida, a tela
 inicial e o resultado da validação mostram:
 
-> Versão não verificada: qualidade, compatibilidade e estabilidade não foram
-> avaliadas para estes executáveis.
+> Este dump não foi validado nem testado pelo desenvolvedor. Use por sua conta
+> e risco: podem ocorrer problemas, sem garantia de suporte.
 
-O botão muda para **Jogar mesmo assim**. O usuário pode iniciar manualmente.
-Início direto ou automático não pula esse aviso, mesmo com validação anterior
-salva. O aviso é traduzido em PT/EN/RU e os idiomas adicionais do launcher.
+O botão muda para **Jogar mesmo assim**. Depois que o mesmo dump já passou por
+essa verificação uma vez, `Play Knack II.exe` e `--play` iniciam direto. O aviso é
+traduzido em PT/EN/RU/ZH.
 
 ## Layout e diagnóstico
 
 Hashes conhecidos de `game.elf` continuam selecionando o layout correspondente.
-Se o hash for desconhecido, o perfil regional fornece o layout de referência
-para a tentativa, explicitamente classificado como não verificado. Não se afirma
-que o código seja idêntico. As verificações nativas de assinatura dos patches
-permanecem e podem impedir recursos ou encerrar uma tentativa incompatível.
+Se o hash for desconhecido, nenhuma opção gráfica é bloqueada pelo launcher. O
+runtime procura no executável, em qualquer endereço, o código de resolução, de
+proporção da câmera e de suavização, e aplica 1440p/4K, ultrawide e suavização
+desligada onde o encontrar. Se não encontrar o de resolução, o jogo inicia em 1080p
+e avisa na tela por alguns segundos; sem os outros dois, só aquela opção não tem
+efeito.
 
 O supervisor usa a mesma validação do launcher. `session.json` registra:
 

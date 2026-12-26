@@ -37,7 +37,7 @@ except ImportError:
 _HEX_64_RE = re.compile(r'^[0-9a-fA-F]{64}$')
 CHINESE_PROFILE = 'CUSA08096-01.01'
 UNVERIFIED_LAYOUT = 'unverified'
-UNVERIFIED_WARNING = 'Dump ainda não validado pelo desenvolvedor. A execução é experimental e pode apresentar falhas.'
+UNVERIFIED_WARNING = 'Este dump não foi validado nem testado pelo desenvolvedor. Use por sua conta e risco: podem ocorrer problemas, sem garantia de suporte.'
 SUPPORTED_PROFILES = ('CUSA08014-01.01', 'CUSA07670-01.01', 'CUSA08014-01.00', CHINESE_PROFILE)
 EXECUTABLE_LAYOUTS = {
     'CUSA08014-01.01': ('elf-80ccc228', 'elf-0b7843d3'),

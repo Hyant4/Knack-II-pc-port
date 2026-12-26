@@ -163,10 +163,7 @@ TemporalUpscaler::TemporalUpscaler(const Instance& instance_, Scheduler& schedul
                                    CameraMotion& camera_motion_, SceneTargets& scene_targets_)
     : instance{instance_}, scheduler{scheduler_}, texture_cache{texture_cache_},
       runtime{runtime_}, camera_motion{camera_motion_}, scene_targets{scene_targets_} {
-    const char* profile = std::getenv("KNACK2_PROFILE");
-    knack_profile = profile && (std::strcmp(profile, "CUSA08014-01.00") == 0 ||
-        std::strcmp(profile, "CUSA08014-01.01") == 0 ||
-        std::strcmp(profile, "CUSA07670-01.01") == 0);
+    knack_profile = TlgGraphics::KnackProfile(std::getenv("KNACK2_PROFILE"));
     if (knack_profile) {
         const auto physical = instance.GetPhysicalDevice();
         knack_copy_supported = bool(physical.getFormatProperties(vk::Format::eR16G16B16A16Sfloat)

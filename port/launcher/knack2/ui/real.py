@@ -85,6 +85,7 @@ class RealBackend(Backend):
         self._closing = False
         self._generation = ''
         self._stop_completed = False
+        self._session_settings = None  # (INI path, values written) of the session not yet read back
         self._out = None
         self._log_path = None
         self._supervisor_stream = None
@@ -289,9 +290,6 @@ class RealBackend(Backend):
         if error:
             self._notice('Não iniciou: a validação automática encontrou o erro acima.', True)
             return
-        if self._unverified_version:
-            self._notice('Versão não verificada. Revise o aviso e clique em Jogar para continuar.')
-            return
         if self._matches_saved_validation(previous, result):
             QTimer.singleShot(0, self.play)
             return
@@ -430,6 +428,40 @@ class RealBackend(Backend):
             self._notice(error, True)
         elif not self._stop_requested:
             self._notice(LABELS[self._state] + '.')
+        if self._state in ('FINISHED', 'FAILED'):
+            self._keep_game_settings()
+
+    def _keep_game_settings(self):
+        """The in-game menu saves into this session's INI: carry its changes to the next one."""
+        if not self._session_settings:
+            return
+        (path, written), self._session_settings = self._session_settings, None
+        try:
+            saved_ini = config.load_knack2_ini(path)
+            changes = {}
+            for key in DEFAULTS:
+                if key in written and key in saved_ini and saved_ini[key] != written[key]:
+                    try:
+                        changes[key] = config.sanitize_and_validate_key_value(key, saved_ini[key])[1]
+                    except ValueError:
+                        pass  # keep the launcher's value
+            if not changes:
+                return
+            config.validate_graphics_settings({**self._settings, **changes})
+            self._settings.update(changes)
+            if self.gpuPresetId != self._selected_gpu_preset:
+                self._selected_gpu_preset = None
+                self._gtx1060_diagnostic = 'off'
+            self._settings = gpu_settings_for_preset(self._settings, self.gpuPresetId)
+            path = self._data_path('launcher_settings.json')
+            saved = config.load_launcher_settings(path)
+            saved.update({'settings': dict(self._settings), 'gpu_preset': self.gpuPresetId,
+                          'gtx1060_diagnostic': self.gtx1060Diagnostic})
+            config.save_launcher_settings(saved, path=path)
+            config.update_knack2_ini(self._data_path('knack2.ini'), self._settings)
+        except (OSError, ValueError) as error:
+            self._notice(str(error), True)
+        self.settingsChanged.emit()
 
     def _operate(self, kind, action):
         def work():
@@ -476,9 +508,8 @@ class RealBackend(Backend):
                 raise ValueError('Caminho do perfil de saves inválido.')
             settings_file = self._data_path(Path('launch-configs') / (token + '.ini'))
             log = self._data_path(Path('logs') / (token + '-supervisor.log'))
-            config.update_knack2_ini(settings_file,
-                                     gpu_settings_for_preset(self._settings, self.gpuPresetId),
-                                     header_comment=AUDIO_PROFILE)
+            written = gpu_settings_for_preset(self._settings, self.gpuPresetId)
+            config.update_knack2_ini(settings_file, written, header_comment=AUDIO_PROFILE)
             log.parent.mkdir(parents=True, exist_ok=True)
             previous = self._runner
             build_options = {'experimental_build': True} if self._experimental_build else {}
@@ -497,6 +528,7 @@ class RealBackend(Backend):
         except (OSError, ValueError) as error:
             self._notice(str(error), True)
             return
+        self._session_settings = (settings_file, written)
         self.clearLogs()
         self._stop_requested = False
         self._stop_completed = False
@@ -567,6 +599,7 @@ class RealBackend(Backend):
                     self._state = 'FINISHED'
                     self._stop_completed = True
                     self._stop_requested = False
+                    self._keep_game_settings()
                     self._notice('Sessão encerrada por solicitação. Logs e saída preservados.')
                 self.changed.emit()
             if self._stop_requested:

@@ -14,6 +14,7 @@
 
 #include "ffx_vk_fsr4_v07.h"
 #include "ffx_vk_fsr4_v07_assets.h"
+#include "tlg_graphics.h"
 #include "tlg_settings.h"
 #include "tlg_threads.h"
 #include "video_core/renderer_vulkan/fsr411/fsr411.h"
@@ -389,10 +390,7 @@ struct Fsr4Upscaler::Preparation {
 
 Fsr4Upscaler::Fsr4Upscaler(const Instance& instance, Scheduler& scheduler)
     : impl{std::make_unique<Impl>(instance, scheduler)} {
-    const char* profile = std::getenv("KNACK2_PROFILE");
-    async_prepare = profile && (std::strcmp(profile, "CUSA08014-01.00") == 0 ||
-        std::strcmp(profile, "CUSA08014-01.01") == 0 ||
-        std::strcmp(profile, "CUSA07670-01.01") == 0);
+    async_prepare = TlgGraphics::KnackProfile(std::getenv("KNACK2_PROFILE"));
 }
 
 Fsr4Upscaler::~Fsr4Upscaler() {

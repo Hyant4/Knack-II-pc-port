@@ -228,6 +228,27 @@ class F3BTests(unittest.TestCase):
         self.finish()
         self.assertTrue(session.closed)
 
+    def choose_in_game(self, session, old, new):
+        """The in-game menu rewrites the session's INI."""
+        ini = Path(session.options['config_file'])
+        text = ini.read_text(encoding='utf-8')
+        self.assertIn('internal_resolution=' + old, text)
+        ini.write_text(text.replace('internal_resolution=' + old, 'internal_resolution=' + new), encoding='utf-8')
+
+    def test_in_game_menu_changes_survive_the_next_session(self):
+        self.validate()
+        first = self.launch()
+        self.choose_in_game(first, 'auto', '3840x2160')
+        first.emit(RunnerState.FINISHED)  # the player quits the game
+        self.until(lambda: self.backend.state == 'FINISHED' and self.backend._dump_guard is None)
+        self.assertEqual(self.backend.settings['internal_resolution'], '3840x2160')
+        saved = config.load_launcher_settings(self.backend.workspace / 'launcher_settings.json')
+        self.assertEqual(saved['settings']['internal_resolution'], '3840x2160')
+        second = self.launch()
+        self.choose_in_game(second, '3840x2160', '2560x1440')
+        self.finish()  # stopped from the launcher
+        self.assertEqual(self.backend.settings['internal_resolution'], '2560x1440')
+
     def test_background_shaders_switch_reaches_saved_and_session_settings(self):
         self.window.setProperty('page', 1)
         self.pump()
@@ -917,7 +938,7 @@ class F3BTests(unittest.TestCase):
         self.validate()
         self.assertEqual(self.backend.validationState, 'unverified')
         self.assertTrue(self.backend.canPlay)
-        self.assertIn('The developer has not validated this dump', self.backend.validationText)
+        self.assertIn('The developer has not validated or tested this dump', self.backend.validationText)
         self.assertEqual(self.window.findChild(QObject, 'validationMessage').property('text'),
                          self.backend.validationText)
         self.assertEqual(self.launch().contract.language, 'en-GB')

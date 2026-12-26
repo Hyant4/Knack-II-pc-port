@@ -628,12 +628,22 @@ static int factor_probe_read(void *dst,uintptr_t address,size_t bytes) {
     return ReadProcessMemory(GetCurrentProcess(),(const void *)address,dst,bytes,&got) && got==bytes;
 }
 #endif
+static int unverified_knack;            /* a dump the developer has not tested: patches go by signature */
+static const char *unverified_code;     /* its code profile (knack_native_detect), before any patch */
+static KnackNativeSites unverified_sites; /* its resolution code, wherever this build has it */
+static int unverified_sites_found;
 static int knack_patch_identity(const char *app0,char *serial,size_t serial_cap,
                                 char *version,size_t version_cap) {
     char path[4096];
     snprintf(path,sizeof(path),"%s/sce_sys/param.sfo",app0?app0:".");
     sfo_value(path,"TITLE_ID",serial,serial_cap,NULL);
     sfo_value(path,"APP_VER",version,version_cap,NULL);
+    if (unverified_knack) {
+        if (!unverified_code) return 0;
+        snprintf(serial,serial_cap,"%s",unverified_code);
+        snprintf(version,version_cap,"01.01");
+        return 1;
+    }
     const char *code_serial=NULL,*code_version=NULL;
     if (!knack_code_profile(serial,version,getenv("KNACK2_EXECUTABLE_LAYOUT"),
                             &code_serial,&code_version)) return 0;
@@ -680,22 +690,30 @@ static void install_factor_probe(const char *app0,Segment *segments,uint64_t cou
 }
 
 static void install_knack_native_resolution(const char *app0,const char *executable,
-        const char **args,unsigned argc,Segment *segments,uint64_t count,uint64_t size) {
+        const char **args,unsigned *argc,Segment *segments,uint64_t count,uint64_t size) {
     if (!gpu_enabled || strcmp(executable,"/app0/game.elf")) return;
     uint32_t width=0,height=0;
     if (!tlggpu_native_resolution_request(&width,&height)) return;
+    if (unverified_knack && !unverified_sites_found) {
+        unsigned kept=0;
+        for (unsigned i=0;i<*argc;++i) if (strcmp(args[i],"-2160p")) args[kept++]=args[i];
+        *argc=kept;
+        tlggpu_native_resolution_unavailable();
+        printf("Knack native resolution: installed=0 reason=unknown_code requested=%ux%u\n",width,height);
+        return;
+    }
     const char *memory=getenv("TLG_DMEM_MB"); char *memory_end=NULL;
     const uint64_t memory_mb=memory?strtoull(memory,&memory_end,10):0;
     if (!memory || !memory_end || *memory_end || memory_mb>16384 ||
         memory_mb<knack_native_direct_mb(width,height))
         fail("native resolution: insufficient configured direct-memory backing");
     int option=0;
-    for (unsigned i=0;i<argc;++i) if (!strcmp(args[i],"-2160p")) option=1;
+    for (unsigned i=0;i<*argc;++i) if (!strcmp(args[i],"-2160p")) option=1;
     if (!option) fail("native resolution requires the supervisor's -2160p guest option");
     char serial[32]="",version[32]="";
-    if (!knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version)))
+    if (!unverified_knack && !knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version)))
         fail("native resolution: unknown executable layout");
-    const KnackNativeSites *sites=knack_native_profile(serial,version);
+    const KnackNativeSites *sites=unverified_knack ? &unverified_sites : knack_native_profile(serial,version);
     if (!sites) fail("native resolution: unsupported game profile");
     const uint64_t code[]={sites->width_limit,sites->height_limit,sites->preset_load,sites->pool_load};
     for (unsigned i=0;i<4;++i) {
@@ -722,9 +740,19 @@ static void install_knack_native_aa(const char *app0,const char *executable,
     if (!requested) return;
     if (requested<0) fail("native AA off requires a supported profile, FSR off and native resolution");
     char serial[32]="",version[32]="";
-    if (!knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version)))
-        fail("native AA: unknown executable layout");
-    const KnackAaSite *site=knack_aa_profile(serial,version);
+    KnackAaSite found;
+    const KnackAaSite *site=NULL;
+    if (unverified_knack) {
+        snprintf(serial,sizeof(serial),"unverified");
+        if (!knack_aa_find(image,size,&found)) {
+            puts("Knack native AA: installed=0 reason=code_not_found"); return;
+        }
+        site=&found;
+    } else {
+        if (!knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version)))
+            fail("native AA: unknown executable layout");
+        site=knack_aa_profile(serial,version);
+    }
     if (!site) fail("native AA off: unsupported game profile");
     int valid=0;
     for (uint64_t s=0;s<count;++s) {
@@ -733,7 +761,11 @@ static void install_knack_native_aa(const char *app0,const char *executable,
         if ((seg->flags&1) && start>=seg->address && start-seg->address<=seg->size &&
             sizeof(site->context)<=seg->size-(start-seg->address)) valid=1;
     }
-    if (!valid || !knack_aa_apply(image,size,site))
+    const int applied=valid && knack_aa_apply(image,size,site);
+    if (!applied && unverified_knack) {
+        puts("Knack native AA: installed=0 reason=context_mismatch"); return;
+    }
+    if (!applied)
         fail("native AA off: private executable context mismatch");
     tlggpu_native_aa_enable();
     printf("Knack native AA: jitter-disabled=1 profile=%s/01.01 site=%#" PRIx64 " restart-only=1\n",
@@ -741,13 +773,16 @@ static void install_knack_native_aa(const char *app0,const char *executable,
 }
 
 static void install_knack_ultrawide(const char *app0,Segment *segments,uint64_t count,uint64_t size) {
-    if (!gpu_enabled || size<UINT64_C(0xce2000)) return;
+    if (!gpu_enabled || (!unverified_knack && size<UINT64_C(0xce2000))) return;
     const float aspect=tlggpu_ultrawide_aspect();
     if (aspect<=KNACK_WIDE_NATIVE+0.001f) return;
     char serial[32]="",version[32]="";
-    if (!knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version))) return;
-    const KnackWideSite *sites=knack_wide_profile(serial,version);
-    if (!sites) return;
+    if (!unverified_knack && !knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version))) return;
+    const KnackWideSite *sites=unverified_knack ? knack_wide_find(image,size) : knack_wide_profile(serial,version);
+    if (!sites) {
+        if (unverified_knack) puts("Knack ultrawide: installed=0 reason=code_not_found");
+        return;
+    }
     const KnackWideCameraSite *camera=knack_wide_camera_site(sites);
     int camera_code=0;
     for (uint64_t s=0;s<count;++s) {
@@ -778,18 +813,17 @@ static void install_knack_ultrawide(const char *app0,Segment *segments,uint64_t 
            installed?"":" reason=profile_or_signature_mismatch");
 }
 
-static void install_dialogue_gain(const char *app0,Segment *segments,uint64_t count,uint64_t size) {
-    /* The eboot stage has no dialogue evaluator. Fail closed on other images. */
-    if (size<UINT64_C(0xb28336)) return;
-    char serial[32]="",version[32]="";
-    if (!knack_patch_identity(app0,serial,sizeof(serial),version,sizeof(version))) return;
-    if (!dialogue_profile_matches(serial,version) || !dialogue_image_matches(image,size)) {
-        puts("Runtime: dialogue gain installed=0 reason=profile_or_signature_mismatch"); return;
+static void install_dialogue_gain(const char *executable,Segment *segments,uint64_t count,uint64_t size) {
+    /* The eboot stage has no dialogue evaluator. */
+    if (strcmp(executable,"/app0/game.elf")) return;
+    DialogueSites voice;
+    if (!dialogue_find(image,size,&voice)) {
+        puts("Runtime: dialogue gain installed=0 reason=code_not_found"); return;
     }
     for (unsigned i=0;i<KNACK_DIALOGUE_SITES;++i) {
         int executable=0;
         for (uint64_t s=0;s<count;++s) {
-            Segment *seg=&segments[s]; uint64_t at=dialogue_sites[i];
+            Segment *seg=&segments[s]; uint64_t at=voice.site[i];
             if ((seg->flags&1) && at>=seg->address && at-seg->address<seg->size &&
                 dialogue_lengths[i]<=seg->size-(at-seg->address)) executable=1;
         }
@@ -800,11 +834,11 @@ static void install_dialogue_gain(const char *app0,Segment *segments,uint64_t co
     unsigned char *stubs=allocate(page_size),patches[KNACK_DIALOGUE_SITES][8];
     for (unsigned i=0;i<KNACK_DIALOGUE_SITES;++i) {
         unsigned char *stub=stubs+i*KNACK_DIALOGUE_STUB_STRIDE;
-        uintptr_t next=(uintptr_t)(image+dialogue_sites[i]+dialogue_lengths[i]);
+        uintptr_t next=(uintptr_t)(image+voice.site[i]+dialogue_lengths[i]);
         size_t emitted=i<2 ? dialogue_load_stub(stub,KNACK_DIALOGUE_STUB_STRIDE,i,next) :
             dialogue_clamp_stub(stub,KNACK_DIALOGUE_STUB_STRIDE,next,
-                                (uintptr_t)(image+0x5bfdbe),(uintptr_t)(image+0x5c0579));
-        if (!emitted || !dialogue_jump_bytes((uintptr_t)(image+dialogue_sites[i]),
+                                (uintptr_t)(image+voice.returns[0]),(uintptr_t)(image+voice.returns[1]));
+        if (!emitted || !dialogue_jump_bytes((uintptr_t)(image+voice.site[i]),
                                              (uintptr_t)stub,dialogue_lengths[i],patches[i])) {
             puts("Runtime: dialogue gain installed=0 reason=stub_range"); return;
         }
@@ -812,7 +846,7 @@ static void install_dialogue_gain(const char *app0,Segment *segments,uint64_t co
     protect(stubs,page_size,5);
     /* All signatures, ranges and stubs validated before changing any site. */
     for (unsigned i=0;i<KNACK_DIALOGUE_SITES;++i)
-        memcpy(image+dialogue_sites[i],patches[i],dialogue_lengths[i]);
+        memcpy(image+voice.site[i],patches[i],dialogue_lengths[i]);
     puts("Runtime: dialogue gain installed=1 category=2 multiplier=1.50 sites=3");
 }
 
@@ -1249,7 +1283,7 @@ int main(int argc, char **argv) {
     }
     const char *layout=getenv("KNACK2_EXECUTABLE_LAYOUT");
     const char *knack_profile=getenv("KNACK2_PROFILE");
-    const int unverified_knack=layout && !strcmp(layout,"unverified") &&
+    unverified_knack=layout && !strcmp(layout,"unverified") &&
                                knack_profile && !strcmp(knack_profile,"unverified");
     {
         /* The first log line says which build and which game this is (players often can't tell
@@ -1260,7 +1294,7 @@ int main(int argc, char **argv) {
         sfo_value(path, "APP_VER", version, sizeof(version), NULL);
         if (unverified_knack) {
             if (patch_file) fail("unverified Knack dump cannot use address-based patches");
-            printf("Knack: unverified dump %s %s; regional patches disabled\n",serial,version);
+            printf("Knack: unverified dump %s %s; patches only where the code matches a known one\n",serial,version);
         } else if (layout) {
             const char *code_serial=NULL,*code_version=NULL;
             if (!knack_code_profile(serial,version,layout,&code_serial,&code_version))
@@ -1605,14 +1639,19 @@ int main(int argc, char **argv) {
         runtime_set_report_hook(isa_report_hook);
         protect(stubs, stub_area + red_zone_area, 5);
     }
-    if (!unverified_knack) {
-        install_knack_ultrawide(app0,segments,ns,size);
-        install_knack_native_resolution(app0,guest_executable,guest_args,guest_argc,segments,ns,size);
-        install_knack_native_aa(app0,guest_executable,segments,ns,size);
-        install_dialogue_gain(app0,segments,ns,size);
-        install_factor_probe(app0,segments,ns,size);
-        install_sync_probe(segments,ns,size);
+    if (unverified_knack) {
+        unverified_code=knack_native_detect(image,size);
+        unverified_sites_found=knack_native_find(image,size,&unverified_sites);
+        printf("Knack: unverified dump code profile: %s; resolution code %s (bounds %#" PRIx64 ", preset %#" PRIx64 ")\n",
+               unverified_code ? unverified_code : "unknown",unverified_sites_found ? "found" : "not found",
+               unverified_sites.width_limit,unverified_sites.preset);
     }
+    install_knack_ultrawide(app0,segments,ns,size);
+    install_knack_native_resolution(app0,guest_executable,guest_args,&guest_argc,segments,ns,size);
+    install_knack_native_aa(app0,guest_executable,segments,ns,size);
+    install_dialogue_gain(guest_executable,segments,ns,size);
+    install_factor_probe(app0,segments,ns,size);
+    install_sync_probe(segments,ns,size);
     protect(traps, round_page((import_count + 1) * 32), 5);
     if (trace_stubs) protect(trace_stubs, round_page((import_count + 1) * TRACE_STUB_SIZE), 5);
     protect(image, round_page(size), 0);

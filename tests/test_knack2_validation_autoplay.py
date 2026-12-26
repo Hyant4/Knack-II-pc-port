@@ -146,10 +146,10 @@ class ValidationAutoplayTests(unittest.TestCase):
                 self.assertEqual(launched, [])
                 self.assertTrue(backend.canPlay)
                 self.assertTrue(backend.unverifiedVersion)
-                for locale, phrase in (('pt-BR', 'A execução é experimental'),
-                                       ('en-US', 'experimental mode'),
-                                       ('ru-RU', 'в экспериментальном режиме'),
-                                       ('zh-CN', '以实验模式运行')):
+                for locale, phrase in (('pt-BR', 'por sua conta e risco'),
+                                       ('en-US', 'at your own risk'),
+                                       ('ru-RU', 'на свой страх и риск'),
+                                       ('zh-CN', '使用风险自负')):
                     backend.setUiLanguage(locale)
                     self.assertIn(phrase, backend.validationText)
                 backend.selectFolder(str(root / 'other'))
@@ -157,6 +157,90 @@ class ValidationAutoplayTests(unittest.TestCase):
                 self.assertFalse(backend.canPlay)
             finally:
                 backend.shutdown()
+
+    def test_unverified_dump_already_accepted_starts_directly(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data_dir, game_dir = root / 'data', root / 'game'
+            data_dir.mkdir(); game_dir.mkdir()
+            config.save_launcher_settings({
+                'game_dir': str(game_dir),
+                'validation': {'schema': 1, 'status': 'unverified', 'game_dir': str(game_dir.resolve()),
+                               'title_id': 'CUSA08014', 'version': '01.01'},
+            }, path=data_dir / 'launcher_settings.json')
+            backend = self.make_backend(data_dir, result={**self.result(), 'verified': False}, auto_play=True)
+            launched = []
+            backend.play = lambda: launched.append(True)
+            try:
+                self.validate(backend)
+                self.pump_until(lambda: launched)
+            finally:
+                backend.shutdown()
+
+    def open_hidden(self, *, saved='valid', verified=True, error=None):
+        """The launcher as --play opens it; returns (backend, window, launched, quits)."""
+        from port.launcher.knack2.ui.app import create_window, play_hidden
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        data_dir, game_dir = root / 'data', root / 'game'
+        data_dir.mkdir(); game_dir.mkdir()
+        settings = {'game_dir': str(game_dir)}
+        if saved:
+            settings['validation'] = {'schema': 1, 'status': saved, 'game_dir': str(game_dir.resolve()),
+                                      'title_id': 'CUSA08014', 'version': '01.01'}
+        config.save_launcher_settings(settings, path=data_dir / 'launcher_settings.json')
+        backend = self.make_backend(data_dir, result={**self.result(), 'verified': verified}, error=error,
+                                    auto_play=True)
+        launched, quits = [], []
+
+        def play():
+            launched.append(True)
+            backend._state = 'RUNNING'
+            backend.changed.emit()
+        backend.play = play
+        engine, window, _ = create_window(backend, visible=False)
+        self.addCleanup(engine.deleteLater)
+        self.addCleanup(backend.shutdown)
+
+        class App:
+            quit = staticmethod(lambda: quits.append(True))
+        play_hidden(App, window, backend)
+        self.assertFalse(window.isVisible())
+        self.validate(backend)
+        return backend, window, launched, quits
+
+    def test_play_keeps_the_launcher_hidden_and_closes_it_with_the_game(self):
+        for saved, verified in (('valid', True), ('unverified', False)):
+            with self.subTest(saved=saved):
+                backend, window, launched, quits = self.open_hidden(saved=saved, verified=verified)
+                self.pump_until(lambda: launched)
+                QTest.qWait(60)
+                self.assertFalse(window.isVisible())
+                self.assertEqual(quits, [])
+                backend._state = 'FINISHED'
+                backend._notice('fim')
+                backend.changed.emit()
+                self.pump_until(lambda: quits)
+                self.assertFalse(window.isVisible())
+
+    def test_play_shows_the_launcher_when_the_user_is_needed(self):
+        for options in ({'saved': None}, {'saved': 'valid', 'verified': False},
+                        {'error': validator.KnackHashMismatchError('eboot.bin: SHA-256 difere')}):
+            with self.subTest(options=options):
+                _, window, launched, quits = self.open_hidden(**options)
+                self.pump_until(window.isVisible)
+                self.assertEqual((launched, quits), ([], []))
+                window.close()
+
+    def test_play_shows_the_launcher_when_the_game_fails(self):
+        backend, window, launched, quits = self.open_hidden()
+        self.pump_until(lambda: launched)
+        backend._state = 'FAILED'
+        backend.changed.emit()
+        self.pump_until(window.isVisible)
+        self.assertEqual(quits, [])
+        window.close()
 
 
 if __name__ == '__main__':

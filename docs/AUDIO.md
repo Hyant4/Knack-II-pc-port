@@ -13,14 +13,15 @@ Voice. O port usa essa categoria explícita. Não classifica falas por codec,
 índice de voz ou canal central. Áudio previamente misturado dentro de um vídeo
 não é separado artificialmente em diálogo e música.
 
-No perfil CUSA08014 01.01, dois caminhos nativos calculam ganho a partir dessa
+Em todas as edições, dois caminhos nativos calculam ganho a partir dessa
 categoria. O loader multiplica somente a categoria 2 por 1,50 e ajusta o limite
 do setter de grupo somente quando a chamada vem de um desses dois caminhos e
 o grupo pertence à categoria 2. Demais categorias e chamadores preservam o
 limite original. O volume configurado pelo jogo não é regravado.
 
-O ajuste verifica identidade do jogo, assinaturas das instruções, layout de
-frame do setter e destinos das chamadas antes de modificar qualquer ponto em
+O ajuste procura esse código em qualquer endereço do executável, sem depender do
+ID do jogo. Verifica as instruções, o layout de frame do setter e os destinos das
+chamadas antes de modificar qualquer ponto em
 memória. Não altera o dump no disco. Se uma verificação falhar, mantém o caminho
 original e registra `dialogue gain installed=0`; instalação bem-sucedida registra
 `dialogue gain installed=1 category=2 multiplier=1.50 sites=3`.

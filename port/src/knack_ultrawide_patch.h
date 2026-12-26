@@ -46,9 +46,13 @@ static const unsigned char knack_wide_camera_signature[29] = {
     0xc5,0xfa,0x5e,0xc1,                     /* width / height */
     0xc4,0xc1,0x7a,0x11,0x85,0x1c,0x01,0x00,0x00 /* aspect store */
 };
+/* Filled by knack_wide_find: the same code at other addresses. */
+static KnackWideSite knack_wide_found[KNACK_WIDE_SITES];
+static KnackWideCameraSite knack_wide_camera_found;
 static inline const KnackWideCameraSite* knack_wide_camera_site(const KnackWideSite* sites) {
     if (sites==knack_wide_us) return &knack_wide_camera_us;
     if (sites==knack_wide_eu) return &knack_wide_camera_eu;
+    if (sites==knack_wide_found) return &knack_wide_camera_found;
     return NULL;
 }
 static inline const KnackWideSite* knack_wide_profile(const char* serial, const char* version) {
@@ -58,6 +62,35 @@ static inline const KnackWideSite* knack_wide_profile(const char* serial, const 
         return knack_wide_us;
     if (!strcmp(serial,"CUSA07670") && !strcmp(version,"01.01")) return knack_wide_eu;
     return NULL;
+}
+/* Each builder is a load of its own 16/9 constant: found by opcode and value, in the order of the
+ * known builds. NULL unless the camera and all four appear exactly once. */
+static inline const KnackWideSite* knack_wide_find(const unsigned char* image, uint64_t size) {
+    unsigned cameras=0, found=0;
+    if (!image || size<sizeof(knack_wide_camera_signature)) return NULL;
+    for (uint64_t at=0;at<=size-sizeof(knack_wide_camera_signature);++at) {
+        if (image[at]!=0xc5) continue;
+        if (!memcmp(image+at,knack_wide_camera_signature,sizeof(knack_wide_camera_signature))) {
+            knack_wide_camera_found.start=at;
+            ++cameras;
+            continue;
+        }
+        int known=0;
+        for (unsigned i=0;i<KNACK_WIDE_SITES;++i) known|=!memcmp(image+at,knack_wide_us[i].signature,4);
+        if (!known) continue;
+        int32_t displacement; memcpy(&displacement,image+at+4,4);
+        const int64_t constant=(int64_t)at+8+displacement;
+        uint32_t bits;
+        if (constant<0 || (uint64_t)constant>size-4) continue;
+        memcpy(&bits,image+constant,4);
+        if (bits!=UINT32_C(0x3fe38e39)) continue;
+        if (found==KNACK_WIDE_SITES || memcmp(image+at,knack_wide_us[found].signature,4)) return NULL;
+        for (unsigned i=0;i<found;++i) if (knack_wide_found[i].constant==(uint64_t)constant) return NULL;
+        knack_wide_found[found].constant=(uint64_t)constant;
+        knack_wide_found[found].instruction=at;
+        memcpy(knack_wide_found[found++].signature,image+at,8);
+    }
+    return cameras==1 && found==KNACK_WIDE_SITES ? knack_wide_found : NULL;
 }
 static inline int knack_wide_image_matches(const unsigned char* image, uint64_t size,
                                           const KnackWideSite* sites) {

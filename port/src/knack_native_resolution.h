@@ -66,6 +66,48 @@ static inline int knack_native_matches(const unsigned char* image, uint64_t size
         !memcmp(image+sites->pool_load,sites->pool_signature,8) &&
         !memcmp(image+sites->pool_defaults,pools,sizeof(pools));
 }
+/* Code profile of a dump with unknown hashes, from its signatures; NULL when it is neither. */
+static inline const char* knack_native_detect(const unsigned char* image, uint64_t size) {
+    if (knack_native_matches(image,size,&knack_native_us)) return "CUSA08014";
+    if (knack_native_matches(image,size,&knack_native_eu)) return "CUSA07670";
+    return NULL;
+}
+/* The same sites in a build with other addresses: the dimension check by its bytes, the preset and
+ * the pools by the 16-byte loads (vmovups xmm0,[rip+disp32]) that read them. 0 unless each is
+ * found and unambiguous. */
+static inline int knack_native_find(const unsigned char* image, uint64_t size, KnackNativeSites* out) {
+    static const unsigned char width[] = {0x3d,0x80,0x07,0x00,0x00,0x7f,0x0b};
+    static const unsigned char height[] = {0x3d,0x39,0x04,0x00,0x00,0x7c,0x1d};
+    static const unsigned char load[] = {0xc5,0xf8,0x10,0x05};
+    static const uint32_t preset[] = {3840,2160,3840,2160};
+    static const uint64_t pools[] = {UINT64_C(0x13400000),UINT64_C(0x87600000)};
+    KnackNativeSites found;
+    memset(&found,0,sizeof(found));
+    if (!image || !out || size<32) return 0;
+    for (uint64_t at=0;at<=size-18;++at) {
+        if (image[at]==0x3d && !memcmp(image+at,width,sizeof(width)) &&
+            !memcmp(image+at+11,height,sizeof(height))) {
+            if (found.width_limit) return 0;
+            found.width_limit=at; found.height_limit=at+11;
+        } else if (image[at]==0xc5 && !memcmp(image+at,load,sizeof(load))) {
+            int32_t displacement; memcpy(&displacement,image+at+4,4);
+            const int64_t data=(int64_t)at+8+displacement;
+            if (data<0 || !knack_native_range((uint64_t)data,16,size)) continue;
+            if (!memcmp(image+data,preset,sizeof(preset))) {
+                if (found.preset && found.preset!=(uint64_t)data) return 0;
+                found.preset=(uint64_t)data; found.preset_load=at;
+                memcpy(found.load_signature,image+at,8);
+            } else if (!memcmp(image+data,pools,sizeof(pools))) {
+                if (found.pool_defaults && found.pool_defaults!=(uint64_t)data) return 0;
+                found.pool_defaults=(uint64_t)data; found.pool_load=at;
+                memcpy(found.pool_signature,image+at,8);
+            }
+        }
+    }
+    if (!found.width_limit || !found.preset || !found.pool_defaults) return 0;
+    *out=found;
+    return 1;
+}
 static inline int knack_native_apply(unsigned char* image, uint64_t size,
                                      const KnackNativeSites* sites, uint32_t width, uint32_t height) {
     if (!knack_native_size(width,height) || !knack_native_matches(image,size,sites)) return 0;

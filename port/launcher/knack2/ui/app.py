@@ -30,7 +30,33 @@ def restart_launcher():
                      cwd=project_root(), env=environment, close_fds=True)
 
 
-def create_window(backend=None):
+def play_hidden(app, window, backend):
+    """--play: keep the launcher hidden, close it with the game, show it when the user is needed."""
+    from PySide6.QtCore import QTimer
+    timer = QTimer(window)
+    timer.setSingleShot(True)  # Decide after the backend has finished handling the change.
+
+    def leave():
+        if not window.isVisible() and backend.requestClose():
+            app.quit()
+
+    def decide():
+        if window.isVisible() or backend.validating or backend.state in ('STARTING', 'RUNNING', 'STOPPING'):
+            return
+        if backend.notificationError or backend.state == 'FAILED':
+            window.show()
+            window.raise_()
+            window.requestActivate()
+        elif backend.state == 'FINISHED':
+            leave()
+
+    timer.timeout.connect(decide)
+    backend.changed.connect(lambda: timer.start(0))
+    backend.closeReady.connect(leave)
+    return leave
+
+
+def create_window(backend=None, *, visible=True):
     from shiboken6 import isValid
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QIcon
@@ -81,7 +107,7 @@ def create_window(backend=None):
         if isValid(translator) and isValid(app):
             app.removeTranslator(translator)
     engine.destroyed.connect(remove_translator)
-    engine.setInitialProperties({'backend': backend})
+    engine.setInitialProperties({'backend': backend, 'visible': visible})
     engine.load(QUrl.fromLocalFile(str(Path(__file__).with_name('Main.qml'))))
     if not engine.rootObjects():
         backend.shutdown()
@@ -152,11 +178,12 @@ def main(argv=None):
             backend.setLanguage(args.language)
         if args.demo and args.ui_language is not None:
             backend.setUiLanguage(args.ui_language)
-        engine, window, backend = create_window(backend)
+        engine, window, backend = create_window(backend, visible=not args.play)
     except RuntimeError as error:
         print(startup_message(str(error)), file=sys.stderr)
         return 3
     app.aboutToQuit.connect(backend.shutdown)
+    leave = play_hidden(app, window, backend) if args.play else None
     if not args.demo:
         QTimer.singleShot(0, backend.autoValidateSavedDump)
         QTimer.singleShot(0, backend.loadGpuDevices)
@@ -174,6 +201,8 @@ def main(argv=None):
             print(startup_message('Falha ao salvar screenshot.'), file=sys.stderr)
             capture_failed.append(True)
         window.close()
+        if leave:
+            leave()
 
     if args.quit_after_ms:
         QTimer.singleShot(args.quit_after_ms, finish)

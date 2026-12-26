@@ -38,6 +38,23 @@ static inline int knack_aa_matches(const unsigned char* image, uint64_t size,
     return start<=size && sizeof(site->context)<=size-start &&
         !memcmp(image+start,site->context,sizeof(site->context));
 }
+/* The same code at another address: the whole context except the disp32 of its table load
+ * (context bytes 12-15). 0 unless it appears exactly once. */
+static inline int knack_aa_find(const unsigned char* image, uint64_t size, KnackAaSite* out) {
+    const unsigned char* want=knack_aa_us.context;
+    const uint64_t length=sizeof(knack_aa_us.context);
+    uint64_t found=UINT64_MAX;
+    if (!image || !out || size<length) return 0;
+    for (uint64_t at=0;at<=size-length;++at) {
+        if (memcmp(image+at,want,12) || memcmp(image+at+16,want+16,length-16)) continue;
+        if (found!=UINT64_MAX) return 0;
+        found=at;
+    }
+    if (found==UINT64_MAX) return 0;
+    out->instruction=found+16;
+    memcpy(out->context,image+found,length);
+    return 1;
+}
 static inline int knack_aa_apply(unsigned char* image, uint64_t size, const KnackAaSite* site) {
     /* vxorps xmm3,xmm3,xmm3 replaces vmulps xmm3,xmm1,xmm0; length and ABI unchanged.
      * The counter and all downstream projection/history consumers retain their native flow. */
