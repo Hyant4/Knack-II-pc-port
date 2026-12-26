@@ -1,3 +1,51 @@
+# Knack II PC 0.23.0
+
+## Português
+
+**Novo**
+
+- Todas as opções agora valem para qualquer versão do jogo, mesmo que ela não esteja na lista de versões testadas ([#53](https://github.com/Hyant4/Knack-II-pc-port/issues/53)): 1440p e 4K, ultrawide, suavização desligada e limite de FPS. Se o seu dump não foi validado, o launcher mostra um aviso: ele não foi testado pelo desenvolvedor, podem ocorrer problemas e o uso é por sua conta e risco.
+- `Play Knack II.exe` abre só o jogo ([#54](https://github.com/Hyant4/Knack-II-pc-port/issues/54)). O launcher fica oculto e fecha junto com o jogo. A janela só aparece quando você precisa resolver algo, como na primeira configuração ou em caso de erro.
+- As vozes ficam 50% mais altas em todas as edições. Antes, isso só valia para a edição americana. Quem joga na europeia ou na chinesa vai notar a diferença; música e efeitos não mudam.
+
+**Corrigido**
+
+- O que você muda no menu do jogo (Insert), como a resolução interna, agora continua valendo na próxima vez que abrir ([#53](https://github.com/Hyant4/Knack-II-pc-port/issues/53)).
+- A edição chinesa (CUSA08096) agora também aceita 1440p, 4K, ultrawide e suavização desligada.
+
+Se a sua versão tiver um código diferente do esperado, o jogo abre em 1080p e mostra um aviso por alguns segundos.
+
+**Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves, configurações e o cache de shaders são mantidos.
+
+**O que foi testado:** em um PC com Windows e RX 6650 XT, com a edição americana, inclusive simulando uma versão desconhecida. O jogo abriu em 1440p, 4K e 21:9, só nas telas iniciais. Ainda não testamos fases inteiras nesse modo, as edições europeia e chinesa rodando, placas NVIDIA nem o jogo no Linux. Se algo falhar, abra uma issue e anexe o log.
+
+**Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1.
+
+Nenhum jogo, firmware ou save acompanha os pacotes.
+
+## English
+
+**New**
+
+- Every option now works with any version of the game, even one that is not on the tested list ([#53](https://github.com/Hyant4/Knack-II-pc-port/issues/53)): 1440p and 4K, ultrawide, anti-aliasing off and the frame rate limit. If your dump has not been validated, the launcher shows a warning: the developer has not tested it, problems may occur and you use it at your own risk.
+- `Play Knack II.exe` opens only the game ([#54](https://github.com/Hyant4/Knack-II-pc-port/issues/54)). The launcher stays hidden and closes with the game. Its window only appears when something needs you, such as the first setup or an error.
+- Voices are 50% louder in every edition. Before, this only applied to the American edition. European and Chinese players will notice the difference; music and effects do not change.
+
+**Fixed**
+
+- What you change in the in-game menu (Insert), such as the internal resolution, is now kept the next time you open the game ([#53](https://github.com/Hyant4/Knack-II-pc-port/issues/53)).
+- The Chinese edition (CUSA08096) now also accepts 1440p, 4K, ultrawide and anti-aliasing off.
+
+If the code in your version is different from what the port expects, the game opens at 1080p and shows a notice for a few seconds.
+
+**To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves, settings and the shader cache are kept.
+
+**What was tested:** on one Windows PC with an RX 6650 XT, with the American edition, including a simulated unknown version. The game opened at 1440p, 4K and 21:9, on the opening screens only. We have not yet tested full levels in this mode, the European and Chinese editions running, NVIDIA cards or the game on Linux. If something fails, open an issue and attach the log.
+
+**Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. The package does not include the FSR 4 models; use FSR 3.1.
+
+No game, firmware or save data is included.
+
 # Knack II PC 0.22.0
 
 ## Português
