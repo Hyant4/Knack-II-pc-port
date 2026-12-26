@@ -113,8 +113,11 @@ inline ImageSize FitPresentation(int width, int height, int bounds_width, int bo
     return FitImage(width,height,bounds_width,bounds_height);
 }
 
-/// Present rate limits; 0 = unlimited.
-inline constexpr std::array<int, 5> FpsLimits = {30, 60, 120, 240, 0};
+/// Present rate limits; 0 = unlimited. Knack 2 steps by the measured frame time: run speed and
+/// jumps measured the same from 30 to about 130 FPS.
+inline constexpr std::array<int, 4> FpsLimits = {30, 60, 120, 0};
+/// "Unlimited" as a rate: 0 would leave the present thread on the 60 Hz vblank.
+inline constexpr int UnlimitedFps = 1000;
 
 /// Game patch suffixes ("Resolution Patch - <name>"); "native" is no resolution patch.
 inline constexpr std::array<std::string_view, 6> Resolutions = {"native", "480p", "720p",
@@ -152,9 +155,10 @@ inline int ParseDisplayMode(std::string_view text) {
     }
     return Windowed;
 }
-/// A listed limit, else unlimited.
+/// A listed limit. 240 comes from older versions, where it ran at 120; anything else is 60.
 inline int ParseFpsLimit(int value) {
-    return IndexOf(FpsLimits, value, -1) >= 0 ? value : 0;
+    if (value == 240) return 120;
+    return IndexOf(FpsLimits, value, -1) >= 0 ? value : 60;
 }
 /// Index into Resolutions; unknown text is native.
 inline int ParseResolution(std::string_view text) {
@@ -193,9 +197,10 @@ inline int EffectiveFps(int limit, int engine_fps) {
 }
 
 /// The present thread's frame limit: never above the engine rate the patches applied, since the
-/// engine steps a fixed time per frame and faster flips speed the game up. 0 stays vblank paced.
+/// engine steps a fixed time per frame and faster flips speed the game up. Unlimited on such an engine (60) stays vblank paced.
 inline int PresentLimit(int limit, int engine_fps) {
-    return limit == 0 ? 0 : EffectiveFps(limit, engine_fps);
+    if (limit == 0) return engine_fps > 60 ? UnlimitedFps : 0;
+    return EffectiveFps(limit, engine_fps);
 }
 
 } // namespace TlgGraphics

@@ -14,14 +14,14 @@ o formato de distribuição não reduz o requisito de glibc.
 ## Executar
 
 ```bash
-chmod +x Knack-II-x86_64-0.21.0.AppImage
-./Knack-II-x86_64-0.21.0.AppImage
+chmod +x Knack-II-x86_64-0.22.0.AppImage
+./Knack-II-x86_64-0.22.0.AppImage
 ```
 
 Se FUSE estiver indisponível, use o modo de extração do runtime AppImage:
 
 ```bash
-./Knack-II-x86_64-0.21.0.AppImage --appimage-extract-and-run
+./Knack-II-x86_64-0.22.0.AppImage --appimage-extract-and-run
 ```
 
 A abertura mostra o launcher e não inicia o jogo automaticamente. Selecione um
@@ -45,7 +45,7 @@ python scripts/build_knack_appimage.py \
   --appimagetool /pasta/ferramentas/squashfs-root/AppRun \
   --runtime-file /pasta/ferramentas/runtime-x86_64 \
   --runtime-license /pasta/ferramentas/runtime-LICENSE.txt \
-  --version 0.21.0
+  --version 0.22.0
 ```
 
 O workflow `.github/workflows/appimage.yml` faz tudo isso no GitHub a cada push em `release/v*`.

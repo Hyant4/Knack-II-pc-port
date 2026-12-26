@@ -179,9 +179,11 @@ Item {
                         Choice {
                             objectName: "fpsLimit"
                             label: qsTr("Limite de FPS")
-                            model: [qsTr("Sem limite"), "30 FPS", "60 FPS", "120 FPS", "240 FPS"]
-                            selectedIndex: ["0", "30", "60", "120", "240"].indexOf(backend.settings.fps_limit)
-                            onActivated: backend.setSetting("fps_limit", [0, 30, 60, 120, 240][currentIndex])
+                            hint: qsTr("Acima de 60, o movimento fica mais suave sem acelerar o jogo. Exige mais da placa de vídeo e aparece em monitores acima de 60 Hz.")
+                            model: ["30 FPS", "60 FPS", "120 FPS", qsTr("Sem limite")]
+                            // 240 comes from older versions; the runtime reads it as 120.
+                            selectedIndex: ({"30": 0, "60": 1, "120": 2, "240": 2, "0": 3})[backend.settings.fps_limit] ?? 1
+                            onActivated: backend.setSetting("fps_limit", [30, 60, 120, 0][currentIndex])
                         }
                         Toggle { objectName: "vsync"; text: qsTr("VSync"); checked: backend.settings.vsync === "1"; onToggled: backend.setSetting("vsync", checked) }
                         Toggle {
