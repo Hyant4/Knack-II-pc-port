@@ -18,6 +18,7 @@ from .. import config, pkg_update
 from ..gpu_presets import matching_gpu_preset, gpu_settings_for_preset, RX580_PRESET
 from ..gtx1060_diagnostics import PRESET as GTX1060_PRESET, validate_mode as validate_gtx1060_mode
 from ..runner import KnackRunner, RunnerState
+from ..discord_rpc import DiscordPresence
 from ..languages import BY_CODE, REGION_LANGUAGES, UI_LANGUAGES
 from ..identity import runtime_path
 from ..storage import application_data_root, profile_user
@@ -96,6 +97,8 @@ class RealBackend(Backend):
         self._request_auto_play = bool(auto_play)
         self._auto_play_record = None
         self.changed.connect(self.sessionChanged.emit)
+        self._presence = DiscordPresence()
+        self.changed.connect(self._sync_presence)
         self._stateTokenArrived.connect(self._apply_token_state, Qt.QueuedConnection)
         self._gpuDevicesArrived.connect(self._apply_gpu_devices, Qt.QueuedConnection)
         self._metadata = ''
@@ -106,6 +109,7 @@ class RealBackend(Backend):
         self._language = initial_language if initial_language is not None else saved.get('language', 'pt-BR')
         if not isinstance(self._language, str) or self._language not in BY_CODE:
             self._language = 'pt-BR'
+        self._discord_presence = saved.get('discord_presence') is not False
         ui_language = initial_ui_language or saved.get('ui_language')
         if ui_language in UI_LANGUAGES:
             self._ui_language = ui_language
@@ -230,6 +234,23 @@ class RealBackend(Backend):
             config.save_launcher_settings(saved, path=path)
         except (OSError, ValueError) as error:
             self._notice(str(error), True)
+
+    @Slot(bool)
+    def setDiscordPresence(self, enabled):
+        if self._closed:
+            return
+        super().setDiscordPresence(enabled)
+        try:
+            self._check_data_root()
+            path = self._data_path('launcher_settings.json')
+            saved = config.load_launcher_settings(path)
+            saved['discord_presence'] = enabled
+            config.save_launcher_settings(saved, path=path)
+        except (OSError, ValueError) as error:
+            self._notice(str(error), True)
+
+    def _sync_presence(self):
+        self._presence.show(self._discord_presence and self._state == 'RUNNING')
 
     def _on_validated(self, result):
         try:

@@ -144,6 +144,7 @@ RUSSIAN = {
     'Idioma do launcher e do jogo': 'Язык лаунчера и игры',
     'O launcher muda agora; o jogo usa o idioma na próxima sessão. Valide a pasta para conferir os idiomas instalados.': 'Язык лаунчера меняется сейчас, язык игры — в следующем сеансе. Проверьте папку, чтобы узнать доступные языки.',
     'Jogadores e sessão': 'Игроки и сеанс',
+    'Mostra no seu perfil do Discord que você está jogando.': 'Показывает в профиле Discord, что вы играете.',
     'Jogadores locais': 'Локальные игроки',
     'Um jogador (padrão)': 'Один игрок (по умолчанию)',
     'Dois jogadores': 'Два игрока',
