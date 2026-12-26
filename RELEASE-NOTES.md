@@ -1,3 +1,33 @@
+# Knack II PC 0.22.0
+
+## Português
+
+**Novo**
+
+- Discord Rich Presence: enquanto o jogo roda, o seu perfil mostra "Jogando Knack 2" e o tempo de sessão ([#49](https://github.com/Hyant4/Knack-II-pc-port/pull/49)). Vem ligado. Para desligar, use Configurações > Geral. Abra o Discord antes de clicar em Jogar.
+
+**Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves, configurações e o cache de shaders são mantidos.
+
+**O que foi testado:** a presença no Discord foi conferida em um PC com Windows. Não foi testada no Linux.
+
+**Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O pacote não inclui os modelos do FSR 4; use o FSR 3.1.
+
+Nenhum jogo, firmware ou save acompanha os pacotes.
+
+## English
+
+**New**
+
+- Discord Rich Presence: while the game runs, your profile shows "Playing Knack 2" and the session time ([#49](https://github.com/Hyant4/Knack-II-pc-port/pull/49)). It is on by default. To turn it off, use Settings > General. Open Discord before clicking Play.
+
+**To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves, settings and the shader cache are kept.
+
+**What was tested:** Discord presence was checked on one Windows PC. It was not tested on Linux.
+
+**Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. The package does not include the FSR 4 models; use FSR 3.1.
+
+No game, firmware or save data is included.
+
 # Knack II PC 0.21.0
 
 ## Português
