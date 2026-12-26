@@ -6180,6 +6180,20 @@ bool Rasterizer::PeekMemory(const void* src, void* dst, u64 size) {
     return !buffer_cache.HasGpuWrites(addr, size) && memory->TryReadBacking(src, dst, size);
 }
 
+bool Rasterizer::WriteLabel(void* dst, const void* src, u64 size) {
+    const auto addr = reinterpret_cast<VAddr>(dst);
+    if (EmulatorSettings.GetReadbacksMode() != GpuReadbacksMode::Precise || !IsMapped(addr, size) ||
+        !buffer_cache.IsRegionGpuModified(addr, size)) {
+        return false; // no download to wait for: the plain write keeps the page tracking
+    }
+    DrainDrawPipe();
+    if (buffer_cache.HasGpuWrites(addr, size) || !memory->TryWriteBacking(dst, src, size)) {
+        return false;
+    }
+    buffer_cache.NoteLabel(addr, size);
+    return true;
+}
+
 void Rasterizer::ProcessDownloadImages() {
     DrainDrawPipe();
     texture_cache.ProcessDownloadImages();

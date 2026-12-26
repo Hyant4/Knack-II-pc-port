@@ -268,13 +268,25 @@ void BufferCache::ReadMemory(VAddr device_addr, u64 size, bool is_write, bool as
         // tlg: the GPU command thread only records the copy and goes on with the game's
         // commands; this thread waits for the copy, as it would for the GPU on a console.
         std::shared_ptr<DeferredReadback> readback;
-        liverpool->SendCommand<true, true>([&] {
-            readback = StartDeferredReadback(device_addr, size);
-            if (!readback && is_write) {
-                // Nothing to copy back, as when DownloadMemory finds nothing.
-                memory_tracker->MarkRegionAsCpuModified(device_addr, size);
+        {
+            std::scoped_lock lock{deferred_mutex};
+            NoteReadbackWindowLocked(device_addr, size);
+            // Copied back with an earlier read: no need to go through the GPU command thread.
+            readback = FindDeferredReadbackLocked(device_addr, device_addr + size);
+        }
+        if (readback) {
+            if (queued_at) {
+                Readbacks().joined.fetch_add(1);
             }
-        });
+        } else {
+            liverpool->SendCommand<true, true>([&] {
+                readback = StartDeferredReadback(device_addr, size);
+                if (!readback && is_write) {
+                    // Nothing to copy back, as when DownloadMemory finds nothing.
+                    memory_tracker->MarkRegionAsCpuModified(device_addr, size);
+                }
+            });
+        }
         if (readback && !FinishDeferredReadback(*readback, true)) {
             // The GPU (or a CPU write without a fault) changed the memory after the copy was
             // recorded: download it the old way, which first recovers the stale copy's ranges.
@@ -876,7 +888,33 @@ void BufferCache::MarkEagerStale(VAddr addr, u64 size) {
     }
 }
 
+void BufferCache::NoteLabel(VAddr addr, u64 size) {
+    constexpr size_t MaxLabels = 1024; // labels move with the game's heap: start over
+    std::scoped_lock lock{label_mutex};
+    if (labels.size() >= MaxLabels) {
+        labels.clear();
+    }
+    labels[addr] = size;
+    label_count.store(static_cast<u32>(labels.size()), std::memory_order_release);
+}
+
+bool BufferCache::ReadLabel(VAddr addr, void* dst, u64 size) {
+    if (!label_count.load(std::memory_order_acquire)) {
+        return false;
+    }
+    std::scoped_lock lock{label_mutex};
+    const auto it = labels.find(addr);
+    return it != labels.end() && size <= it->second &&
+           memory->TryReadBacking(reinterpret_cast<const void*>(addr), dst, size);
+}
+
 void BufferCache::NoteGpuWriteForEager(VAddr addr, u64 size) {
+    if (label_count.load(std::memory_order_acquire)) {
+        std::scoped_lock lock{label_mutex};
+        // Labels are 8 bytes at most: one may start just before the range.
+        labels.erase(labels.lower_bound(addr >= 7 ? addr - 7 : 0), labels.lower_bound(addr + size));
+        label_count.store(static_cast<u32>(labels.size()), std::memory_order_release);
+    }
     // Before the memory is marked GPU modified (SynchronizeMemory), see ApplyGpuCopyIf.
     MarkDeferredStale(addr, size, false);
     if (!eager_count.load(std::memory_order_acquire)) {
@@ -1032,38 +1070,92 @@ bool BufferCache::DeferredReadbackEnabled() {
     return enabled;
 }
 
+std::shared_ptr<BufferCache::DeferredReadback> BufferCache::FindDeferredReadbackLocked(
+    VAddr start, VAddr end) const {
+    for (const auto& readback : deferred_readbacks) {
+        if (!readback->Done() && !readback->stale && readback->start <= start &&
+            end <= readback->end) {
+            return readback;
+        }
+    }
+    return nullptr;
+}
+
+void BufferCache::NoteReadbackWindowLocked(VAddr device_addr, u64 size) {
+    ++readback_serial;
+    for (auto& window : readback_windows) {
+        if (window.start <= device_addr && device_addr + size <= window.end) {
+            window.last_read = readback_serial;
+        }
+    }
+}
+
 std::shared_ptr<BufferCache::DeferredReadback> BufferCache::StartDeferredReadback(VAddr device_addr,
                                                                                   u64 size) {
+    // Windows not read for this many reads are forgotten.
+    constexpr u64 WindowReads = 32;
     PruneDeferredReadbacks();
     const auto [arena, window_start, window_end] = GetReadbackWindow(device_addr, size);
+    std::vector<ReadbackWindow> others;
     {
         // Another guest thread is already waiting for this memory: wait for the same copy.
         std::scoped_lock lock{deferred_mutex};
-        for (const auto& readback : deferred_readbacks) {
-            if (!readback->Done() && !readback->stale && readback->start <= window_start &&
-                window_end <= readback->end) {
-                if (ReadbackStatsEnabled()) {
-                    Readbacks().joined.fetch_add(1);
-                }
-                return readback;
+        if (auto readback = FindDeferredReadbackLocked(window_start, window_end)) {
+            if (ReadbackStatsEnabled()) {
+                Readbacks().joined.fetch_add(1);
+            }
+            return readback;
+        }
+        std::erase_if(readback_windows, [&](const ReadbackWindow& window) {
+            return readback_serial - window.last_read > WindowReads;
+        });
+        bool known = false;
+        for (const auto& window : readback_windows) {
+            if (window.start == window_start && window.end == window_end) {
+                known = true;
+            } else if (window.end <= window_start || window_end <= window.start) {
+                others.push_back(window);
             }
         }
+        if (!known) {
+            readback_windows.push_back({window_start, window_end, readback_serial});
+        }
+        // One already on its way needs no second copy.
+        std::erase_if(others, [&](const ReadbackWindow& window) {
+            return FindDeferredReadbackLocked(window.start, window.end) != nullptr;
+        });
     }
+    auto readback = RecordDeferredReadback(arena, window_start, window_end);
+    if (!readback) {
+        return nullptr;
+    }
+    for (const auto& window : others) {
+        if (memory_tracker->IsRegionGpuModified(window.start, window.end - window.start)) {
+            RecordDeferredReadback(
+                GetArena(window.start >> block_shift, (window.end - 1) >> block_shift),
+                window.start, window.end);
+        }
+    }
+    scheduler.Flush();
+    return readback;
+}
+
+std::shared_ptr<BufferCache::DeferredReadback> BufferCache::RecordDeferredReadback(
+    const Buffer* arena, VAddr start, VAddr end) {
     // Overlapping copies are settled first, so one doesn't unmark memory the other hasn't
     // written back yet, and their ranges are where CollectDownloads looks for them.
-    SettleDeferredReadbacks(window_start, window_end);
+    SettleDeferredReadbacks(start, end);
     if (eager_count.load(std::memory_order_acquire)) {
         std::scoped_lock lock{eager_mutex};
         ApplyEagerSubtractsLocked();
     }
-    FlushMergedWrites(arena, window_start, window_end - window_start);
+    FlushMergedWrites(arena, start, end - start);
 
     auto readback = std::make_shared<DeferredReadback>();
     readback->arena_base = arena->cpu_addr;
-    readback->start = window_start;
-    readback->end = window_end;
-    const u64 total_size_bytes =
-        CollectDownloads(arena, window_start, window_end - window_start, readback->copies);
+    readback->start = start;
+    readback->end = end;
+    const u64 total_size_bytes = CollectDownloads(arena, start, end - start, readback->copies);
     if (total_size_bytes == 0) {
         return nullptr;
     }
@@ -1075,7 +1167,6 @@ std::shared_ptr<BufferCache::DeferredReadback> BufferCache::StartDeferredReadbac
     }
     runtime.CopyBuffer(arena, readback->staging.buffer, readback->copies);
     readback->tick = scheduler.CurrentTick();
-    scheduler.Flush();
     {
         std::scoped_lock lock{deferred_mutex};
         deferred_readbacks.push_back(readback);
