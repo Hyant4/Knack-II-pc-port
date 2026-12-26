@@ -104,6 +104,14 @@ Item {
                             checked: backend.menuSounds
                             onToggled: backend.setMenuSounds(checked)
                         }
+                        Toggle {
+                            objectName: "discordPresence"
+                            visible: !backend.isDemo
+                            text: "Discord Rich Presence"
+                            hint: qsTr("Mostra no seu perfil do Discord que você está jogando.")
+                            checked: backend.discordPresence
+                            onToggled: backend.setDiscordPresence(checked)
+                        }
                         ColumnLayout {
                             objectName: "launcherUpdateSection"
                             visible: backend.launcherUpdate !== null && backend.launcherUpdate.supported

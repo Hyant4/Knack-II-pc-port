@@ -243,6 +243,7 @@ MESSAGES = {
     'Idioma do launcher e do jogo': ['Launcher and game language', 'Idioma del launcher y del juego', 'Langue du lanceur et du jeu'],
     'O launcher muda agora; o jogo usa o idioma na próxima sessão. Valide a pasta para conferir os idiomas instalados.': ['The launcher changes now; the game changes next session. Validate the folder to check installed languages.', 'El launcher cambia ahora; el juego cambia en la próxima sesión. Valida la carpeta para comprobar los idiomas instalados.', 'Le lanceur change maintenant ; le jeu change à la prochaine session. Validez le dossier pour vérifier les langues installées.'],
     'Jogadores e sessão': ['Players and session', 'Jugadores y sesión', 'Joueurs et session'],
+    'Mostra no seu perfil do Discord que você está jogando.': ['Shows on your Discord profile that you are playing.', 'Muestra en tu perfil de Discord que estás jugando.', 'Indique sur votre profil Discord que vous jouez.'],
     'Jogadores locais': ['Local players', 'Jugadores locales', 'Joueurs locaux'],
     'Um jogador (padrão)': ['One player (default)', 'Un jugador (predeterminado)', 'Un joueur (par défaut)'],
     'Dois jogadores': ['Two players', 'Dos jugadores', 'Deux joueurs'],

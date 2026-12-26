@@ -143,6 +143,7 @@ CHINESE = {
     'Idioma do launcher e do jogo': '启动器与游戏语言',
     'O launcher muda agora; o jogo usa o idioma na próxima sessão. Valide a pasta para conferir os idiomas instalados.': '启动器语言立即生效，游戏语言在下次启动时生效。验证文件夹可查看已安装的语言。',
     'Jogadores e sessão': '玩家与会话',
+    'Mostra no seu perfil do Discord que você está jogando.': '在你的 Discord 个人资料中显示你正在游戏。',
     'Jogadores locais': '本地玩家人数',
     'Um jogador (padrão)': '一名玩家（默认）',
     'Dois jogadores': '两名玩家',

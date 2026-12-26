@@ -94,6 +94,7 @@ class Backend(QObject):
         self._closed = False
         self._language = 'pt-BR'
         self._ui_language = None
+        self._discord_presence = True
         self._menu_sounds = True
         self._state = 'IDLE'
         self._stop_requested = False
@@ -173,6 +174,7 @@ class Backend(QObject):
     windowResolutions = Property('QVariantList', lambda self: list(config.VALID_WINDOW_RESOLUTIONS), constant=True)
     internalResolutions = Property('QVariantList', lambda self: list(config.VALID_INTERNAL_RESOLUTIONS), constant=True)
     gpuDevices = Property('QVariantList', lambda self: list(self._gpu_devices), notify=gpuDevicesChanged)
+    discordPresence = Property(bool, lambda self: self._discord_presence, notify=settingsChanged)
     supervisorLogs = Property(QObject, lambda self: self.supervisor_model, constant=True)
     guestLogs = Property(QObject, lambda self: self.guest_model, constant=True)
 
@@ -201,6 +203,14 @@ class Backend(QObject):
         if not self._closed:
             self._menu_sounds = enabled
             self.menuSoundsChanged.emit()
+
+    @Slot(bool)
+    def setDiscordPresence(self, enabled):
+        if self._closed:
+            return
+        self._discord_presence = enabled
+        self.settingsChanged.emit()
+        self.changed.emit()
 
     def _language_codes(self):
         return tuple(BY_CODE)
