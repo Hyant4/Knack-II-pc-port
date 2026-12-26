@@ -123,6 +123,15 @@ public:
     /// (IsRegionGpuModified), and guest memory doesn't have them yet. GPU-side threads.
     [[nodiscard]] bool HasGpuWrites(VAddr addr, u64 size);
 
+    /// tlg: fence labels on GPU modified pages (Rasterizer::WriteLabel), until a shader may
+    /// write them. NoteLabel: GPU-side threads. ReadLabel: any thread, false when unknown.
+    void NoteLabel(VAddr addr, u64 size);
+    /// tlg: how many times guest threads read GPU memory back so far.
+    [[nodiscard]] u64 GuestReads() const noexcept {
+        return readback_serial.load(std::memory_order_relaxed);
+    }
+    bool ReadLabel(VAddr addr, void* dst, u64 size);
+
     /// Processes the fault buffer.
     void ProcessFaultBuffer();
 
@@ -249,6 +258,11 @@ private:
     /// them (staging offsets from 0). GPU-side threads.
     u64 CollectDownloads(const Buffer* arena, VAddr device_addr, u64 size,
                          boost::container::small_vector<vk::BufferCopy, 8>& copies);
+    /// Records a copy back of the GPU modified memory in a range, or nothing. Not submitted.
+    std::shared_ptr<DeferredReadback> RecordDeferredReadback(const Buffer* arena, VAddr start,
+                                                             VAddr end);
+    /// The copy in flight that covers a range and still holds. Any thread, deferred_mutex held.
+    std::shared_ptr<DeferredReadback> FindDeferredReadbackLocked(VAddr start, VAddr end) const;
     /// Records and submits a copy back, or joins one in flight covering it. GPU-side threads.
     std::shared_ptr<DeferredReadback> StartDeferredReadback(VAddr device_addr, u64 size);
     /// Waits for the copy (if `wait`) and applies it. False when it is stale. Any thread.
@@ -263,8 +277,22 @@ private:
     /// Marks the copies in flight overlapping a range stale. `cpu`: a guest thread is about to
     /// write the memory without a fault, so an apply in progress is waited for. Any thread.
     void MarkDeferredStale(VAddr addr, u64 size, bool cpu);
+    std::mutex label_mutex;
+    std::map<VAddr, u64> labels; ///< address -> size
+    std::atomic<u32> label_count{0};
     std::mutex deferred_mutex; ///< guards the list (guest threads read it)
     std::vector<std::shared_ptr<DeferredReadback>> deferred_readbacks;
+    /// tlg: windows guest threads read back lately (deferred_mutex). A game reads the results of
+    /// one GPU job from several of them in a row (Knack II's GPU physics: 4 or 5 per step), and
+    /// each used to wait for the GPU in turn. The first read now copies them all back.
+    struct ReadbackWindow {
+        VAddr start{};
+        VAddr end{};
+        u64 last_read{}; ///< readback_serial
+    };
+    std::vector<ReadbackWindow> readback_windows;
+    std::atomic<u64> readback_serial{0};
+    void NoteReadbackWindowLocked(VAddr device_addr, u64 size);
     std::atomic<u32> deferred_count{0};
 
     bool SynchronizeMemory(const Buffer* arena, VAddr device_addr, u32 size, bool is_written,

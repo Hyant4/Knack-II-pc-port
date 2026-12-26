@@ -143,6 +143,14 @@ struct PageManager::Impl {
         } else {
             TlgStats::read_faults.fetch_add(1, std::memory_order_relaxed);
             TlgStats::Timer timer{TlgStats::t_read_faults};
+            // tlg: a fence label on a page the GPU wrote elsewhere: the load is served from
+            // memory, without bringing the page back from the GPU.
+            if (const u32 size = is_gpu_thread ? 0 : Common::PlainLoadSize(context)) {
+                u64 value = 0;
+                if (rasterizer->ReadLabel(addr, &value, size)) {
+                    return Common::CompletePlainLoad(context, value);
+                }
+            }
             return rasterizer->ReadMemory(addr, 8, is_gpu_thread);
         }
         return false;

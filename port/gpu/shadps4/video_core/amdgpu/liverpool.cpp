@@ -369,6 +369,25 @@ bool PipelinedComputeOpcode(PM4ItOpcode opcode) {
     }
 }
 
+/// tlg: a compute fence label may share its page with memory shaders write (Knack II's GPU
+/// physics keeps it next to its buffers): a plain write would fault and wait for the whole GPU.
+void WriteComputeLabel(Vulkan::Rasterizer* rasterizer, void* address, u64 data, u32 num_bytes) {
+    if (!rasterizer || !rasterizer->WriteLabel(address, &data, num_bytes)) {
+        std::memcpy(address, &data, num_bytes);
+    }
+}
+
+/// tlg: PM4CmdWaitRegMem::Test without that fault, see WriteComputeLabel.
+bool TestComputeWait(Vulkan::Rasterizer* rasterizer, const PM4CmdWaitRegMem& wait,
+                     std::span<const u32> regs) {
+    u32 value;
+    if (rasterizer && wait.mem_space.Value() == PM4CmdWaitRegMem::MemSpace::Memory &&
+        rasterizer->PeekMemory(wait.Address<const void*>(), &value, sizeof(value))) {
+        return wait.TestValue(value);
+    }
+    return wait.Test(regs);
+}
+
 struct ComputeReleaseMem {
     u32 packet[sizeof(PM4CmdReleaseMem) / sizeof(u32)];
     u32 pipe_id;
@@ -382,6 +401,9 @@ void RunComputeReleaseMem(Vulkan::Rasterizer& rasterizer, const u8* data) {
     rasterizer.ProcessDownloadImages();
     rasterizer.EagerCopyAtFence();
     reinterpret_cast<const PM4CmdReleaseMem*>(task.packet)->SignalFence(
+        [&rasterizer](void* address, u64 data, u32 num_bytes) {
+            WriteComputeLabel(&rasterizer, address, data, num_bytes);
+        },
         [pipe_id = task.pipe_id] {
             Platform::IrqC::Instance()->Signal(static_cast<Platform::InterruptId>(pipe_id));
         },
@@ -1758,7 +1780,7 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
         case PM4ItOpcode::WaitRegMem: {
             const auto* wait_reg_mem = reinterpret_cast<const PM4CmdWaitRegMem*>(header);
             ASSERT(wait_reg_mem->engine.Value() == PM4CmdWaitRegMem::Engine::Me);
-            while (!wait_reg_mem->Test(regs.reg_array)) {
+            while (!TestComputeWait(rasterizer, *wait_reg_mem, regs.reg_array)) {
                 // tlg: the value may come from a fence the recording thread has yet to write.
                 if (pipelined && !rasterizer->DrawPipeIdle()) {
                     rasterizer->DrainDrawPipe(static_cast<u32>(opcode));
@@ -1788,6 +1810,9 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
                 rasterizer->EagerCopyAtFence();
             }
             release_mem->SignalFence(
+                [this](void* address, u64 data, u32 num_bytes) {
+                    WriteComputeLabel(rasterizer, address, data, num_bytes);
+                },
                 [pipe_id = queue.pipe_id] {
                     Platform::IrqC::Instance()->Signal(static_cast<Platform::InterruptId>(pipe_id));
                 },

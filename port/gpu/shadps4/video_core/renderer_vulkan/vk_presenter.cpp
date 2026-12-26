@@ -767,7 +767,22 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
             const u64 tick = recent_frame_ticks.front();
             recent_frame_ticks.pop_front();
             if (recent_frame_ticks.size() == frames_ahead) {
+                using Clock = std::chrono::steady_clock;
+                // TLG_READBACK_HOLD: percent of a frame, see readback_hold.h; 0 turns it off.
+                static const u32 hold = [] {
+                    const char* e = std::getenv("TLG_READBACK_HOLD");
+                    return u32(e && *e ? std::clamp(std::atoi(e), 0, 50) : 35);
+                }();
+                const auto start = Clock::now();
                 draw_scheduler.Wait(tick);
+                const auto now = Clock::now();
+                const auto pause =
+                    readback_hold.Next(now - start, now - last_frame_released,
+                                       rasterizer->GetBufferCache().GuestReads(), hold);
+                last_frame_released = now;
+                if (pause.count() > 0) {
+                    std::this_thread::sleep_until(now + pause);
+                }
             }
         }
     }

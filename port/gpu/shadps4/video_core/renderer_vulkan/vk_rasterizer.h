@@ -210,6 +210,13 @@ public:
     /// for the GPU. False when a plain read is needed: it only faults, and waits, for bytes the
     /// GPU did write. GPU command thread (false on the others).
     bool PeekMemory(const void* src, void* dst, u64 size);
+    /// tlg: the write counterpart, for fence labels (8 bytes or less): writes past the page
+    /// protection. False when a plain write is needed. GPU-side threads.
+    bool WriteLabel(void* dst, const void* src, u64 size);
+    /// tlg: reads a label written by WriteLabel that no shader wrote since. Any thread.
+    bool ReadLabel(VAddr addr, void* dst, u64 size) {
+        return buffer_cache.ReadLabel(addr, dst, size);
+    }
     void ProcessDownloadImages();
     bool IsMapped(VAddr addr, u64 size);
     void MapMemory(VAddr addr, u64 size);
