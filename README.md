@@ -17,29 +17,19 @@
 
 [简体中文使用指南](docs/GUIA_ZH_CN.md)
 
-**[Downloads publicados](https://github.com/Hyant4/Knack-II-pc-port/releases/latest)** ·
-[Notas da V0.18](RELEASE-NOTES.md) · [Créditos e licenças](docs/CREDITS.md)
+> [!IMPORTANT]
+> This is an **unofficial, experimental** community project, not a game download. You need your own complete, legally obtained dump of Knack II. The packages **do not include the game, firmware or saves**. Compatibility with the whole campaign and all hardware is **not certified**.
 
-O jogo não acompanha o pacote. Use seu próprio dump completo de **CUSA08014
-01.00 ou 01.01**, ou **CUSA07670 01.01**, e driver com **Vulkan 1.3+**.
-A base americana 01.00 não exige update. O código também inclui um perfil
-experimental para **CUSA08096 01.01** (edição chinesa), pendente de teste com
-o dump real. A validação confere região, versão, executáveis e módulos.
-Outros dumps reconhecidos de Knack II podem abrir em modo experimental, com
-aviso de compatibilidade ainda não verificada.
-[Compatibilidade e evidências](docs/COMPATIBILIDADE_REGIONAL.md).
+## What's new in 0.24.0
 
-- **Linux support:** native launcher and runtime, plus an experimental x86-64 AppImage.
-- **Windows installation tools:** extract a base-game `.pkg` and install an update `.pkg` from the launcher's **Installation** tab, with validation, update backup and restore.
-- **US base version 01.00:** runs through the normal launcher workflow without requiring the 01.01 update.
-- **More GPU compatibility work:** interpolation fallback for GPUs without native barycentric support; additional graphics diagnostics; GTX 1060 performance and experimental RX 580 presets.
-- **More graphics control:** toggle native antialiasing independently of FSR and internal rendering resolution.
-- **Better multilingual errors:** more launcher errors and messages now follow the selected interface language (Portuguese, English or Russian). Some messages may still be untranslated.
-- **Optional audio path:** firmware-backed NGS2 via `--firmware-ngs2` with a module supplied by the user; HLE remains the default.
+- **AMD's official FSR 4.1 (Windows):** choosing FSR 4 downloads the files from AMD's GitHub once (35 MB) and verifies them. AMD offers it for RX 6000, 7000 and 9000 cards with a recent driver. It can lower the frame rate a lot; use FSR 3.1 for performance.
+- **Smoother loose objects:** the physics of the relics that fall off Knack now follows the screen's frame rate at 1440p and 4K.
 
-Existing features include independent window/internal resolutions, native QHD/4K rendering, FSR, experimental ultrawide, local two-player co-op, controller guide, shader preloading and validated direct launch.
+See the [release notes](RELEASE-NOTES.md) for details, what was tested and earlier versions.
 
-See the [v0.18 release](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.18) for details and limitations.
+## Features
+
+Independent window and internal resolutions, 1440p/4K rendering, FSR, experimental ultrawide, local two-player co-op, controller guide, shader preloading, direct launch, self-update and PKG extraction on Windows, and launcher translations.
 
 ## Download & set up
 
@@ -78,6 +68,8 @@ See the [Linux development guide](docs/DESENVOLVIMENTO_LINUX.md) and [AppImage n
 | US | `CUSA08014` | `01.00` | Supported; update not required |
 | US | `CUSA08014` | `01.01` | Supported |
 | Europe | `CUSA07670` | `01.01` | Supported |
+
+There is also an experimental profile for **CUSA08096 01.01** (Chinese edition), not yet tested with a real dump.
 
 **Europe 01.00 is outside the supported profiles.** In the listed profiles, executables with unknown hashes can be launched after structural checks and an unverified-version warning. See the [validation policy](docs/VALIDACAO_DE_VERSOES.md). Do not mix updates from different regions. All builds require a GPU driver supporting **Vulkan 1.3+**.
 
