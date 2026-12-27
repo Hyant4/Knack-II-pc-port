@@ -18,19 +18,16 @@
 > [!IMPORTANT]
 > Este é um projeto comunitário **não oficial e experimental**, não um download do jogo. Você precisa fornecer seu próprio dump completo e obtido legalmente de Knack II. Os pacotes **não incluem jogo, firmware ou saves**. A compatibilidade com toda a campanha e todos os hardwares **não foi certificada**.
 
-## Novidades da v0.18
+## Novidades da 0.24.0
 
-- **Suporte a Linux:** launcher e runtime nativos, com AppImage experimental para x86-64.
-- **Instalação de PKGs no Windows:** extração do jogo-base e instalação de atualizações na aba **Instalação**, com validação, backup e restauração do update.
-- **Versão americana 01.00:** funciona pelo launcher normal sem exigir a atualização 01.01.
-- **Melhorias de compatibilidade gráfica:** caminho alternativo de interpolação para GPUs sem suporte baricêntrico nativo; novos diagnósticos; predefinição de desempenho GTX 1060 e perfil experimental RX 580.
-- **Mais opções gráficas:** antialiasing nativo independente de FSR e da resolução interna.
-- **Erros em vários idiomas:** mais mensagens e erros do launcher seguem o idioma selecionado na interface (português, inglês ou russo). Algumas mensagens ainda podem não estar traduzidas.
-- **Áudio opcional:** NGS2 com módulo de firmware fornecido pelo usuário via `--firmware-ngs2`; HLE continua sendo o padrão.
+- **FSR 4.1 oficial da AMD (Windows):** ao escolher FSR 4, o launcher baixa os arquivos do GitHub da AMD uma única vez (35 MB) e confere se são os originais. A AMD oferece o recurso para as placas RX 6000, 7000 e 9000 com driver recente. Ele pode reduzir bastante o FPS; para desempenho, use o FSR 3.1.
+- **Objetos soltos mais fluidos:** a física das relíquias que caem do Knack agora acompanha o FPS da tela em 1440p e 4K.
 
-Os recursos anteriores continuam: resolução de janela independente da resolução interna, QHD/4K nativos, FSR, ultrawide experimental, cooperativo local para dois jogadores, guia de controles, pré-carregamento de shaders e início direto com validação.
+Veja as [notas da versão](RELEASE-NOTES.md) para detalhes, o que foi testado e as versões anteriores.
 
-Consulte a [release v0.18](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.18) para detalhes.
+## Recursos
+
+Resolução de janela independente da resolução interna, renderização em 1440p/4K, FSR, ultrawide experimental, cooperativo local para dois jogadores, guia de controles, pré-carregamento de shaders, início direto, atualização pelo launcher e extração de PKG no Windows, e launcher traduzido.
 
 ## Download e instalação
 
@@ -69,6 +66,8 @@ Consulte o [guia de desenvolvimento Linux](docs/DESENVOLVIMENTO_LINUX.md) e as [
 | EUA | `CUSA08014` | `01.00` | Compatível; atualização dispensável |
 | EUA | `CUSA08014` | `01.01` | Compatível |
 | Europa | `CUSA07670` | `01.01` | Compatível |
+
+Há também um perfil experimental para **CUSA08096 01.01** (edição chinesa), ainda não testado com um dump real.
 
 **Europa 01.00 está fora dos perfis suportados.** Nos perfis listados, executáveis com hashes desconhecidos podem ser iniciados após checagem estrutural e aviso de versão não verificada. Consulte a [política de validação](docs/VALIDACAO_DE_VERSOES.md). Não misture atualizações de regiões diferentes. É necessário driver com suporte a **Vulkan 1.3+**.
 
