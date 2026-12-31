@@ -1,3 +1,43 @@
+# Knack II PC 0.24.1
+
+## Português
+
+**Corrigido**
+
+- A física dos destroços podia parar de vez com a **Leitura antecipada da GPU** ligada, e depois de um tempo o jogo fechava sozinho com o erro `0x80000003` ([#61](https://github.com/Hyant4/Knack-II-pc-port/issues/61)). O problema começou na 0.24.0. Essa opção vem desligada; quem não a ligou não era afetado.
+
+**Melhorado**
+
+- "Copiar logs" agora mantém também o começo do log, com versão, configurações, placa de vídeo e driver.
+- No Windows, se um breakpoint fechar o jogo, o log mostra onde ele ocorreu.
+
+**Para atualizar no Windows:** a partir da 0.19.0, atualize pelo próprio launcher. Nas versões anteriores, baixe e extraia o ZIP inteiro em uma pasta nova. Saves e configurações são mantidos.
+
+**O que foi testado:** o começo do jogo até a primeira missão, em um PC com Windows e RX 6650 XT. Quem relatou o problema confirmou a correção em uma placa AMD integrada. Ainda não testamos placas NVIDIA, sessões longas nem o jogo no Linux. Se algo falhar, abra uma issue e anexe o log.
+
+**Linux:** o AppImage exige glibc 2.43 ou mais recente (como no Ubuntu 26.04) e Vulkan 1.3, e a atualização é manual. O FSR 4 não está disponível no pacote; use o FSR 3.1.
+
+Nenhum jogo, firmware, save ou arquivo do FSR 4.1 da AMD acompanha os pacotes.
+
+## English
+
+**Fixed**
+
+- Debris physics could stop for good with **Early GPU readback** turned on, and after a while the game closed by itself with error `0x80000003` ([#61](https://github.com/Hyant4/Knack-II-pc-port/issues/61)). This started in 0.24.0. The option is off by default; if you never turned it on, you were not affected.
+
+**Improved**
+
+- "Copy logs" now also keeps the start of the log, with the version, settings, graphics card and driver.
+- On Windows, if a breakpoint closes the game, the log shows where it happened.
+
+**To update on Windows:** from 0.19.0 or later, update in the launcher itself. From earlier versions, download and extract the whole ZIP into a new folder. Saves and settings are kept.
+
+**What was tested:** the start of the game up to the first mission, on one Windows PC with an RX 6650 XT. The person who reported the problem confirmed the fix on integrated AMD graphics. We have not yet tested NVIDIA cards, long sessions or the game on Linux. If something fails, open an issue and attach the log.
+
+**Linux:** the AppImage needs glibc 2.43 or later (as in Ubuntu 26.04) and Vulkan 1.3, and is updated manually. FSR 4 is not available in the package; use FSR 3.1.
+
+No game, firmware, save data or AMD FSR 4.1 file is included.
+
 # Knack II PC 0.24.0
 
 ## Português

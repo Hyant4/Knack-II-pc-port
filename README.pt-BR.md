@@ -1,13 +1,13 @@
 <h1 align="center">Knack II — Port Nativo para PC</h1>
 <p align="center"><strong>Port independente e experimental de Knack II para Windows e Linux (x86-64).</strong></p>
 <p align="center">
-  <a href="https://github.com/Hyant4/Knack-II-pc-port/releases/latest"><img src="https://img.shields.io/badge/vers%C3%A3o-v0.24.0-0969da?style=flat-square" alt="Versão v0.24.0" /></a>
+  <a href="https://github.com/Hyant4/Knack-II-pc-port/releases/latest"><img src="https://img.shields.io/badge/vers%C3%A3o-v0.24.1-0969da?style=flat-square" alt="Versão v0.24.1" /></a>
   <img src="https://img.shields.io/badge/Windows-x64-555?style=flat-square" alt="Windows x64" />
   <img src="https://img.shields.io/badge/Linux-AppImage%20experimental-555?style=flat-square" alt="Linux experimental" />
   <img src="https://img.shields.io/badge/Vulkan-1.3%2B-555?style=flat-square" alt="Vulkan 1.3+" />
   <a href="https://buymeacoffee.com/hyant4"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Apoiar-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=000000" alt="Apoiar no Buy Me a Coffee" /></a>
 </p>
-<p align="center"><strong><a href="https://github.com/Hyant4/Knack-II-pc-port/releases/latest">Baixar a última versão</a></strong> · <a href="RELEASE-NOTES.md">Notas da 0.24.0</a> · <a href="https://github.com/Hyant4/Knack-II-pc-port/issues">Reportar um problema</a></p>
+<p align="center"><strong><a href="https://github.com/Hyant4/Knack-II-pc-port/releases/latest">Baixar a última versão</a></strong> · <a href="RELEASE-NOTES.md">Notas da 0.24.1</a> · <a href="https://github.com/Hyant4/Knack-II-pc-port/issues">Reportar um problema</a></p>
 <p align="center"><a href="README.md">English</a> · <strong>Português (Brasil)</strong></p>
 
 <p align="center">
@@ -18,8 +18,9 @@
 > [!IMPORTANT]
 > Este é um projeto comunitário **não oficial e experimental**, não um download do jogo. Você precisa fornecer seu próprio dump completo e obtido legalmente de Knack II. Os pacotes **não incluem jogo, firmware ou saves**. A compatibilidade com toda a campanha e todos os hardwares **não foi certificada**.
 
-## Novidades da 0.24.0
+## Novidades da 0.24
 
+- **A física dos destroços não para mais (0.24.1):** com a "Leitura antecipada da GPU" ligada, ela podia parar de vez e depois fechar o jogo.
 - **FSR 4.1 oficial da AMD (Windows):** ao escolher FSR 4, o launcher baixa os arquivos do GitHub da AMD uma única vez (35 MB) e confere se são os originais. A AMD oferece o recurso para as placas RX 6000, 7000 e 9000 com driver recente. Ele pode reduzir bastante o FPS; para desempenho, use o FSR 3.1.
 - **Objetos soltos mais fluidos:** a física das relíquias que caem do Knack agora acompanha o FPS da tela em 1440p e 4K.
 
@@ -33,7 +34,7 @@ Resolução de janela independente da resolução interna, renderização em 144
 
 ### Windows (x64)
 
-1. Baixe `Knack-II-Windows-x64-V0.24.0.zip` em [Releases](https://github.com/Hyant4/Knack-II-pc-port/releases/latest) e extraia **todo o conteúdo para uma pasta nova**.
+1. Baixe `Knack-II-Windows-x64-V0.24.1.zip` em [Releases](https://github.com/Hyant4/Knack-II-pc-port/releases/latest) e extraia **todo o conteúdo para uma pasta nova**.
 2. Abra **`Knack II.exe`** (não execute dentro do ZIP). Python, Qt e runtime já estão incluídos; não é necessário instalar Python ou MSYS2.
 3. Selecione a pasta do jogo extraído que contém `eboot.bin`, `game.elf`, `sce_sys` e `sce_module`.
 4. Clique em **Validar**, ajuste suas preferências e clique em **Jogar**.
@@ -46,14 +47,14 @@ O teclado funciona sem controle; as teclas estão em **Configurações → Contr
 
 ### Linux (experimental, x86-64)
 
-Baixe `Knack-II-x86_64-0.24.0.AppImage` em [Linux AppImage](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.24.0) e execute:
+Baixe `Knack-II-x86_64-0.24.1.AppImage` em [Linux AppImage](https://github.com/Hyant4/Knack-II-pc-port/releases/tag/knack2-Version-0.24.1) e execute:
 
 ```bash
-chmod +x Knack-II-x86_64-0.24.0.AppImage
-./Knack-II-x86_64-0.24.0.AppImage
+chmod +x Knack-II-x86_64-0.24.1.AppImage
+./Knack-II-x86_64-0.24.1.AppImage
 ```
 
-Se não houver FUSE, use `./Knack-II-x86_64-0.24.0.AppImage --appimage-extract-and-run`.
+Se não houver FUSE, use `./Knack-II-x86_64-0.24.1.AppImage --appimage-extract-and-run`.
 
 **Requisitos Linux:** Vulkan 1.3+ e **glibc 2.43+**. O AppImage foi compilado em Ubuntu 26.04; não inclui glibc ou drivers gráficos, nem funciona em sistemas com glibc anterior. A compatibilidade com Linux Mint não foi certificada. O pacote abre o launcher, mas **não inclui o extrator PKG do Windows**: selecione um dump próprio já extraído.
 
