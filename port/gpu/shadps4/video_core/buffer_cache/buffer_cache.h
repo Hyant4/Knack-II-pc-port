@@ -10,6 +10,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <tuple>
 #include <vector>
 #include <optional>
@@ -123,6 +124,10 @@ public:
     /// (IsRegionGpuModified), and guest memory doesn't have them yet. GPU-side threads.
     [[nodiscard]] bool HasGpuWrites(VAddr addr, u64 size);
 
+    /// tlg: for good, no early copies of the pages of a fence label written to the backing only:
+    /// a copy holds the whole page, so applying it would put the label's old value back.
+    void ExcludeFromEager(VAddr addr, u64 size);
+
     /// tlg: fence labels on GPU modified pages (Rasterizer::WriteLabel), until a shader may
     /// write them. NoteLabel: GPU-side threads. ReadLabel: any thread, false when unknown.
     void NoteLabel(VAddr addr, u64 size);
@@ -218,6 +223,7 @@ private:
     void ApplyEagerSubtractsLocked();                ///< GPU-side threads, eager_mutex held
     std::mutex eager_mutex;
     std::map<VAddr, EagerPage> eager_pages; ///< by 4 KiB page address
+    std::set<VAddr> eager_excluded;         ///< pages with fence labels, see ExcludeFromEager
     std::vector<VAddr> eager_free_offsets;
     u64 eager_next_offset = 0;
     std::atomic<u32> eager_count{0};

@@ -847,6 +847,9 @@ void BufferCache::NoteReadback(VAddr addr, u64 size) {
     }
     std::scoped_lock lock{eager_mutex};
     for (VAddr page = Common::AlignDown(addr, EagerPageSize); page < addr + size; page += EagerPageSize) {
+        if (eager_excluded.contains(page)) {
+            continue;
+        }
         auto [it, inserted] = eager_pages.try_emplace(page);
         if (!inserted) {
             it->second.idle = 0;
@@ -886,6 +889,20 @@ void BufferCache::MarkEagerStale(VAddr addr, u64 size) {
         it->second.dirty = true;
         it->second.valid = false;
     }
+}
+
+void BufferCache::ExcludeFromEager(VAddr addr, u64 size) {
+    if (!EagerEnabled()) {
+        return;
+    }
+    std::scoped_lock lock{eager_mutex};
+    for (VAddr page = Common::AlignDown(addr, EagerPageSize); page < addr + size; page += EagerPageSize) {
+        if (eager_excluded.insert(page).second) {
+            // Its offset is not reused: a copy to it may still be on its way.
+            eager_pages.erase(page);
+        }
+    }
+    eager_count.store(static_cast<u32>(eager_pages.size()), std::memory_order_release);
 }
 
 void BufferCache::NoteLabel(VAddr addr, u64 size) {

@@ -197,6 +197,24 @@ class F3BTests(unittest.TestCase):
         self.backend._notice('Processo supervisor encerrou com código de saída 1', True)
         self.assertEqual(self.backend.notification, 'Supervisor process exited with code 1')
 
+    def test_copied_long_log_keeps_the_start_with_gpu_and_build(self):
+        self.validate()
+        session = self.launch()
+        log = self.root / '01-game.elf.log'
+        log.write_text('Build: synthetic\nGPU: using Synthetic GPU\n' + 'middle\n' * 1000, encoding='utf-8')
+        session.session_info.active_log_path = log
+        self.backend.copyLogs()
+        self.assertNotIn('Synthetic GPU', QGuiApplication.clipboard().text())  # nothing was dropped yet
+        self.backend.guest_model.append_batch([f'tail {n}' for n in range(600)])
+        self.backend.copyLogs()
+        copied = QGuiApplication.clipboard().text()
+        self.assertLess(copied.index('GPU: using Synthetic GPU'), copied.index('[...]\ntail 100\n'))
+        self.assertTrue(copied.endswith('tail 599'))
+        log.unlink()
+        self.backend.copyLogs()
+        self.assertTrue(QGuiApplication.clipboard().text().endswith('tail 599'))
+        self.finish()
+
     def test_default_validation_gate_p1_command_settings_and_logs(self):
         self.assertEqual(self.backend.players, 1)
         self.assertFalse(self.backend.canPlay)

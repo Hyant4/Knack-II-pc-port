@@ -206,6 +206,22 @@ static LONG fatal_exception(EXCEPTION_POINTERS *info) {
     TerminateProcess(GetCurrentProcess(),3);
     return EXCEPTION_CONTINUE_SEARCH;
 }
+/* A breakpoint in a driver or overlay can end the process without reaching unhandled_fault: name
+ * its module here. Not fatal by itself, since the module may handle its own breakpoint. */
+static void report_breakpoint(const EXCEPTION_RECORD *record) {
+    static int reports;
+    if (__atomic_fetch_add(&reports,1,__ATOMIC_RELAXED)>=4) return;
+    char where[MAX_PATH+64];
+    void *frames[24];
+    describe_address(where,sizeof(where),(uintptr_t)record->ExceptionAddress);
+    fprintf(stderr,"Breakpoint: exception 0x%08lx at %s (thread %lu)\n",record->ExceptionCode,where,GetCurrentThreadId());
+    unsigned count=RtlCaptureStackBackTrace(0,24,frames,NULL);
+    for (unsigned depth=0; depth<count; ++depth) {
+        describe_address(where,sizeof(where),(uintptr_t)frames[depth]);
+        fprintf(stderr,"  #%u %s\n",depth,where);
+    }
+    fflush(stderr);
+}
 /* CONTEXT <-> IsaRegs (gpr in x86 numbering). */
 static void isa_context_regs(CONTEXT *c, IsaRegs *regs, int to_context) {
     DWORD64 *g[16]={&c->Rax,&c->Rcx,&c->Rdx,&c->Rbx,&c->Rsp,&c->Rbp,&c->Rsi,&c->Rdi,
@@ -217,7 +233,7 @@ static LONG CALLBACK vectored_fault(EXCEPTION_POINTERS *info) {
     const EXCEPTION_RECORD *record=info->ExceptionRecord;
     DWORD code=record->ExceptionCode;
     if (code==EXCEPTION_BREAKPOINT && isa_table) {
-        /* An int3 ISA site: emulated here; any other breakpoint goes on to the report below. */
+        /* An int3 ISA site: emulated here; any other breakpoint is reported below. */
         IsaRegs regs;
         uintptr_t rip;
         isa_context_regs(info->ContextRecord,&regs,0);
@@ -228,6 +244,7 @@ static LONG CALLBACK vectored_fault(EXCEPTION_POINTERS *info) {
             return EXCEPTION_CONTINUE_EXECUTION;
         }
     }
+    if (code==EXCEPTION_BREAKPOINT) report_breakpoint(record);
     if (code==EXCEPTION_ACCESS_VIOLATION && record->NumberParameters>=2) {
         /* GPU page tracking (write-protected guest pages) is resolved first. */
         if (gpu_enabled && tlggpu_handle_fault(info,(void *)record->ExceptionInformation[1])) return EXCEPTION_CONTINUE_EXECUTION;

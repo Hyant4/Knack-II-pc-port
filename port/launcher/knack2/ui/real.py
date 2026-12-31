@@ -2,6 +2,7 @@
 """F3B presentation model, using the Knack II supervisor without guest changes."""
 from __future__ import annotations
 
+from itertools import islice
 from pathlib import Path
 import os
 import queue
@@ -23,11 +24,12 @@ from ..languages import BY_CODE, REGION_LANGUAGES, UI_LANGUAGES
 from ..identity import runtime_path
 from ..storage import application_data_root, profile_user
 from ..paths import external_process_environment, project_root
-from .backend import Backend, DEFAULTS, MAX_LINE
+from .backend import Backend, DEFAULTS, MAX_LINE, MAX_ROWS
 from .launcher_update import LauncherUpdateController
 from .update import UpdateController
 
 ROOT = project_root()
+LOG_HEAD_LINES = 120  # build, settings, GPU and driver
 P2_USER_ID = 4099
 VALIDATION_RECORD_SCHEMA = 1
 # Existing B2-F2C profile, already compiled into the verified COOP-05 artifact.
@@ -679,11 +681,22 @@ class RealBackend(Backend):
         if directory is None or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(directory))):
             self._notice('Captura ainda indisponível. Inicie o modo de captura e pressione F11 na cena afetada.', True)
 
+    def _guest_log_head(self):
+        # A full model has dropped the start of the log, which names the build, settings and GPU.
+        path = self._runner.session_info.active_log_path if self._runner is not None else None
+        if path is None or len(self.guest_model.lines) < MAX_ROWS:
+            return ''
+        try:
+            with open(path, encoding='utf-8', errors='replace') as log:
+                return ''.join(line.rstrip('\n')[:MAX_LINE] + '\n' for line in islice(log, LOG_HEAD_LINES)) + '[...]\n'
+        except OSError:
+            return ''
+
     @Slot()
     def copyLogs(self):
         QGuiApplication.clipboard().setText(f'Knack II / F3B / {self.sessionId}\n{self._metadata}\n\nSupervisor\n' +
                                           '\n'.join(self.supervisor_model.lines) + '\n\n' + self._translate('Jogo') + '\n' +
-                                          '\n'.join(self.guest_model.lines))
+                                          self._guest_log_head() + '\n'.join(self.guest_model.lines))
         self._notice('Logs copiados.')
 
     @Slot(result=bool)
