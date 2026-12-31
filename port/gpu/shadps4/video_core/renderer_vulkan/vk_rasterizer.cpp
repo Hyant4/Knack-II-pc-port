@@ -6187,7 +6187,11 @@ bool Rasterizer::WriteLabel(void* dst, const void* src, u64 size) {
         return false; // no download to wait for: the plain write keeps the page tracking
     }
     DrainDrawPipe();
-    if (buffer_cache.HasGpuWrites(addr, size) || !memory->TryWriteBacking(dst, src, size)) {
+    if (buffer_cache.HasGpuWrites(addr, size)) {
+        return false;
+    }
+    buffer_cache.ExcludeFromEager(addr, size); // before the label can be read
+    if (!memory->TryWriteBacking(dst, src, size)) {
         return false;
     }
     buffer_cache.NoteLabel(addr, size);
